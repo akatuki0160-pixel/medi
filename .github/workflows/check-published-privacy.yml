@@ -24,7 +24,7 @@ jobs:
           (async () => {
             const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true });
             try {
-              for (const [width,height,mobile] of [[1440,900,false],[390,844,true]]) {
+              for (const [width,height,mobile] of [[390,844,true],[1440,900,false]]) {
                 const context = await browser.newContext({baseURL, viewport:{width,height}, isMobile: mobile, hasTouch: mobile, locale:'ja-JP'});
                 const page = await context.newPage();
                 page.setDefaultTimeout(12000);
@@ -42,6 +42,17 @@ jobs:
                     await link.waitFor({state:'visible'});
                     assert.equal((await link.innerText()).trim(),label);
                     assert.equal(await link.count(),1);
+                    if (mobile && area === 'footer') {
+                      await link.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+                      const layout=await link.evaluate(e=>{
+                        const rect=el=>{const r=el.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round)};
+                        const b=e.getBoundingClientRect(), vv=visualViewport;
+                        const wide=[...document.querySelectorAll('main *')].map(el=>[el.tagName+'.'+el.className,Math.round(el.getBoundingClientRect().right)]).filter(row=>row[1]>400).sort((a,b)=>b[1]-a[1]).slice(0,7);
+                        const hit=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);
+                        return {width:innerWidth,body:document.documentElement.scrollWidth,visual:[vv.width,vv.height,vv.scale,vv.offsetTop],link:rect(e),logo:rect(document.querySelector('footer img')),hit:hit?.outerHTML.slice(0,120),wide};
+                      });
+                      console.log('Layout '+route+' '+JSON.stringify(layout));
+                    }
                     if (mobile) await link.tap(); else await link.click();
                     await page.locator('article h1').waitFor({state:'visible'});
                     assert.equal(page.url(),destination);

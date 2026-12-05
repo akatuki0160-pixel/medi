@@ -1,0 +1,54 @@
+.privacy-policy {
+  width: min(52rem, calc(100% - 2.5rem));
+  margin: clamp(3rem, 8vw, 6.25rem) auto;
+  color: var(--black);
+  font-size: 1rem;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.privacy-heading {
+  margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.privacy-heading h1 {
+  font-size: clamp(1.5rem, 6vw, 2.5625rem);
+}
+
+.privacy-policy section {
+  margin-top: 2.5rem;
+}
+
+.privacy-policy h2 {
+  margin: 0 0 0.75rem;
+  color: var(--ink);
+  font-size: clamp(1.15rem, 2.5vw, 1.45rem);
+  line-height: 1.55;
+}
+
+.privacy-policy p {
+  margin: 0.5rem 0;
+}
+
+.policy-list {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.policy-list li {
+  margin: 0.35rem 0;
+  padding-left: 3em;
+  text-indent: -3em;
+}
+
+.privacy-policy address {
+  margin-top: 1rem;
+  font-style: normal;
+}
+
+.privacy-policy a {
+  color: var(--navy);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

@@ -28,6 +28,30 @@ jobs:
                 for (const [index,[file,target]] of [['btn_y.png','contact.html'],['btn_b.png','contact-dr.html']].entries()) {
                   const home=await page.goto(origin,{waitUntil:'domcontentloaded'});
                   assert.equal(home.status(),200);
+                  if (index === 0) {
+                    const alignment = await page.locator('.hero--home').evaluate(hero => {
+                      const inner = hero.querySelector('.hero-inner');
+                      const labels = hero.querySelector('.hero-labels');
+                      const title = hero.querySelector('h1');
+                      const lead = hero.querySelector('.hero-lead');
+                      const leadRange = document.createRange();
+                      leadRange.selectNodeContents(lead);
+                      return {
+                        titleStyle: getComputedStyle(title).textAlign,
+                        leadStyle: getComputedStyle(lead).textAlign,
+                        labelStyle: getComputedStyle(labels).justifyContent,
+                        right: inner.getBoundingClientRect().right,
+                        edges: [labels.lastElementChild.getBoundingClientRect().right,
+                          title.lastElementChild.getBoundingClientRect().right,
+                          [...leadRange.getClientRects()].at(-1).right]
+                      };
+                    });
+                    assert.equal(alignment.titleStyle,'right');
+                    assert.equal(alignment.leadStyle,'right');
+                    assert.equal(alignment.labelStyle,'flex-end');
+                    for (const edge of alignment.edges) assert.ok(Math.abs(edge-alignment.right)<2,JSON.stringify(alignment));
+                    console.log(width+'px: labels, title and description aligned at '+alignment.right+'px');
+                  }
                   const banner=page.locator('.hero + .cta-pair a').nth(index);
                   await banner.waitFor({state:'visible'});
                   await page.locator('.hero + .cta-pair img').evaluateAll(imgs => Promise.all(imgs.map(img=>img.decode())));

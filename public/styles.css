@@ -162,7 +162,7 @@ img.tate{
 .wave--hero-blue{width:1500px;height:450px;border-width:20px;border-color:#62b6e8 transparent transparent transparent;left:-265px;top:-145px;transform:rotate(-10deg)}
 .wave--hero-gold{width:1520px;height:410px;border-width:14px;border-color:#d59a65 transparent transparent transparent;right:-640px;top:285px;transform:rotate(7deg)}
 .cta-pair{display:flex;justify-content:center;gap:40px}
-.hero--home { display: grid; align-items: center; }
+.hero--home { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
 .hero--home .hero-inner { padding-top: 0; text-align: right; }
 .hero--home .hero-labels { justify-content: flex-end; }
 .hero--home h1 span { display: inline-block; }

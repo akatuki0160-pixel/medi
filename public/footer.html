@@ -1,0 +1,78 @@
+
+
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+      <div class="contact-overlay" aria-hidden="true"></div>
+      <div class="foot_cont">
+      <div class="contact-content">
+        <img src="images/ic.png" alt="" class="contact-mark">
+        <div>
+          <h2 id="contact-title">国際医療に関する課題は、<br>メディサーブにお任せください</h2>
+        </div>
+      </div>
+    <div class="contact_btn">
+      <a class="outline-pill outline-pill--contact" href="contact.html">お問い合わせ<span>›</span></a>
+    </div>
+    </div>
+
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-main">
+      <div class="footer-inner content-wide">
+        <div class="footer-brand">
+          <img class="foot" src="images/logo_wh.png" alt="">
+        </div>
+        <nav aria-label="フッターナビゲーション">
+          <a href="index.html">TOP</a>
+          <a href="service.html">サービス</a>
+          <a href="ser1.html">外国人医療人材紹介</a>
+          <a href="ser2.html">外国人介護人材紹介</a>
+          <a href="ser3.html">病院国際化支援</a>
+          <a href="index.html#reasons">選ばれる理由</a>
+          <!--
+          <a href="#">導入事例</a>
+-->
+          <a href="company.html">会社情報</a>
+          <a href="#">医療従事者の方</a>
+          <a href="contact.html">お問い合わせ</a>
+        </nav>
+      </div>
+    </div>
+    <div class="copyright">Copyright©2026 mediserv All Rights Reserved.</div>
+  </footer>
+  <script>
+    (() => {
+      const toggle = document.querySelector('.menu-toggle');
+      const nav = document.querySelector('.global-nav');
+      if (!toggle || !nav) return;
+
+      const closeMenu = () => {
+        nav.classList.remove('is-open');
+        toggle.classList.remove('is-open');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'メニューを開く');
+        document.body.classList.remove('menu-open');
+      };
+
+      toggle.addEventListener('click', () => {
+        const open = nav.classList.toggle('is-open');
+        toggle.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'メニューを閉じる' : 'メニューを開く');
+        document.body.classList.toggle('menu-open', open);
+      });
+
+      nav.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => {
+          if (window.matchMedia('(max-width: 980px)').matches) closeMenu();
+        });
+      });
+
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 980) closeMenu();
+      });
+    })();
+  </script>
+</body>
+</html>

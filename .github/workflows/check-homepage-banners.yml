@@ -18,6 +18,30 @@ jobs:
           node <<'TEST'
           const {chromium} = require('playwright-core');
           const assert = require('node:assert/strict');
+          async function verifySquareButtons(page, width, path) {
+            const bar = page.locator('.fix_bn');
+            await bar.locator('img').evaluate(img => img.decode());
+            await page.waitForFunction(() => [...document.querySelectorAll('.fix_bn use')].every(icon => icon.getBBox().width > 0), null, {timeout:10000});
+            const buttons = await bar.getByRole('link').evaluateAll(links => links.map(link => {
+              const box = link.getBoundingClientRect();
+              const icon = link.querySelector('.fix_cont-icon').getBoundingClientRect();
+              const label = link.querySelector('.fix_cont-label');
+              const range = document.createRange();
+              range.selectNodeContents(label);
+              const text = range.getBoundingClientRect();
+              const within = rect => rect.left >= box.left && rect.right <= box.right && rect.top >= box.top && rect.bottom <= box.bottom;
+              return {x:box.x, side:box.width, height:box.height, top:box.top, size:icon.width,
+                stacked:icon.bottom < text.top && within(icon) && within(text), text:label.textContent,
+                clickable:link.contains(document.elementFromPoint(box.x + box.width/2, box.y + box.height/2))};
+            }));
+            assert.deepEqual(buttons.map(b => b.text), ['医療機関の方','医療従事者の方','電話','公式LINE'], path);
+            for (const [i,b] of buttons.entries()) {
+              assert.ok(Math.abs(b.x - i*width/4) <= 1 && Math.abs(b.side - width/4) <= 1 && Math.abs(b.height - b.side) <= 1, JSON.stringify({width,path,b}));
+              assert.ok(b.size >= 26 && b.stacked && b.clickable, JSON.stringify({width,path,b}));
+            }
+            const arrow = await page.locator('#pagetop').boundingBox();
+            assert.ok(arrow.y + arrow.height < buttons[0].top, path+' back-to-top button clears bar');
+          }
           async function verifyPartnerLoop(page, width, mobile) {
             const track = page.locator('.partner-track');
             const groups = track.locator('.partner-grid');
@@ -280,12 +304,8 @@ jobs:
                       bottom:r.bottom, hit:a.contains(hit), viewport:innerHeight};
                   }));
                   assert.deepEqual(layout.map(a => [a.label,a.href]), fixedLinks, path);
-                  if (mobile) {
-                    const icon = fixed.getByRole('img',{name:'公式LINE'});
-                    await icon.evaluate(img => img.decode());
-                    const box = await icon.boundingBox();
-                    assert.ok(box.width > 0 && box.height > 0);
-                  }
+                  if (mobile) await verifySquareButtons(page, width, path);
+                  else assert.equal(await fixed.locator('.fix_cont-icon:visible').count(), 0, path);
                   for (const [i,a] of layout.entries()) {
                     assert.ok(a.hit && Math.abs(a.bottom - a.viewport) < 2, path);
                     if (i) assert.ok(layout[i-1].x < a.x, path);
@@ -417,6 +437,15 @@ jobs:
                   assert.equal(page.url(),new URL(target,origin).href);
                   await page.locator('.formmailer-embed, iframe[src*="form-mailer.jp"]').first().waitFor({state:'attached'});
                   console.log(width+'px: '+file+' layout and navigation to '+target+' passed.');
+                }
+                if (mobile) {
+                  await page.goto(origin, {waitUntil:'domcontentloaded'});
+                  for (const size of [320, 360, 430]) {
+                    await page.setViewportSize({width:size, height:740});
+                    await verifySquareButtons(page, size, 'index.html');
+                    console.log(size+'px: four equal square buttons, visible icons above unclipped labels, touch targets and back-to-top spacing verified.');
+                  }
+                  console.log(width+'px: four square mobile buttons verified on every page.');
                 }
                 await context.close();
               }

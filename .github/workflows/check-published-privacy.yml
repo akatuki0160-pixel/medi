@@ -1,0 +1,62 @@
+name: Verify published privacy links
+on:
+  push:
+    branches: ['qa/privacy-links-384e51b']
+permissions: {}
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check live navigation at desktop and mobile widths
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          npm install --silent --no-audit --no-fund --ignore-scripts --no-save playwright-core@1.56.1
+          export CHROME_BIN="$(command -v google-chrome)"
+          node <<'TEST'
+          const { chromium } = require('playwright-core');
+          const assert = require('node:assert/strict');
+          const baseURL = 'https://medi.test-page.tokyo/';
+          const routes = ['index.html','service.html','ser1.html','ser2.html','ser3.html','company.html','contact.html','contact-dr.html','privacy.html'];
+          const label = 'プライバシーポリシー';
+          (async () => {
+            const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true });
+            try {
+              for (const [width,height,mobile] of [[1440,900,false],[390,844,true]]) {
+                const context = await browser.newContext({baseURL, viewport:{width,height}, isMobile: mobile, hasTouch: mobile, locale:'ja-JP'});
+                const page = await context.newPage();
+                page.setDefaultTimeout(12000);
+                for (const route of routes) {
+                  const destination = new URL('privacy.html', baseURL).href;
+                  for (const area of ['header','footer']) {
+                    const source = await page.goto(route, {waitUntil:'domcontentloaded'});
+                    assert.equal(source.status(),200);
+                    if (mobile && area === 'header') {
+                      const menu = page.getByRole('button',{name:'メニューを開く',exact:true});
+                      await menu.click();
+                      assert.equal(await page.locator('.menu-toggle').getAttribute('aria-expanded'),'true');
+                    }
+                    const link = page.locator(area+' nav').getByRole('link',{name:label,exact:true});
+                    assert.equal(await link.count(),1);
+                    await link.click();
+                    await page.locator('article h1').waitFor({state:'visible'});
+                    assert.equal(page.url(),destination);
+                    assert.equal(await page.locator('article h1').innerText(),label);
+                    assert.equal(await page.locator('article section h2').count(),13);
+                    assert.equal(await page.evaluate(()=>matchMedia('(max-width:980px)').matches),mobile);
+                    assert.ok(await page.locator('article').evaluate(e=>e.getBoundingClientRect().right<=window.innerWidth+1));
+                    console.log(width+'px '+route+' '+area+' -> privacy.html OK');
+                  }
+                }
+                await page.getByRole('link',{name:'お問い合わせフォームはこちら',exact:true}).click();
+                await page.getByRole('heading',{name:'お問い合わせ',exact:true}).waitFor({state:'visible'});
+                assert.equal(page.url(),new URL('contact.html',baseURL).href);
+                assert.equal(await page.locator('.formmailer-embed').count(),1);
+                console.log(width+'px privacy.html -> contact.html OK');
+                await context.close();
+              }
+            } finally { await browser.close(); }
+          })().catch(error=>{console.error(error);process.exitCode=1;});
+          TEST

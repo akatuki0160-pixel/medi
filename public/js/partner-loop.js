@@ -3,7 +3,6 @@
   if (!gallery) return;
 
   const track = gallery.querySelector('.partner-track');
-  const toggle = gallery.querySelector('.partner-playback');
   const repeat = track.firstElementChild.cloneNode(true);
   repeat.setAttribute('aria-hidden', 'true');
 
@@ -15,13 +14,8 @@
       track.append(repeat);
     }
     track.classList.toggle('is-looping', !reducedMotion.matches);
-    toggle.hidden = reducedMotion.matches;
   }
 
-  toggle.addEventListener('click', () => {
-    const paused = track.classList.toggle('is-paused');
-    toggle.setAttribute('aria-pressed', String(paused));
-  });
   reducedMotion.addEventListener('change', updateMotion);
   updateMotion();
 })();

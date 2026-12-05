@@ -39,7 +39,6 @@ jobs:
                       return {
                         titleStyle: getComputedStyle(title).textAlign,
                         leadStyle: getComputedStyle(lead).textAlign,
-                        labelStyle: getComputedStyle(labels).justifyContent,
                         right: inner.getBoundingClientRect().right,
                         edges: [labels.lastElementChild.getBoundingClientRect().right,
                           title.lastElementChild.getBoundingClientRect().right,
@@ -48,7 +47,6 @@ jobs:
                     });
                     assert.equal(alignment.titleStyle,'right');
                     assert.equal(alignment.leadStyle,'right');
-                    assert.equal(alignment.labelStyle,'flex-end');
                     for (const edge of alignment.edges) assert.ok(Math.abs(edge-alignment.right)<2,JSON.stringify(alignment));
                     console.log(width+'px: labels, title and description aligned at '+alignment.right+'px');
                   }

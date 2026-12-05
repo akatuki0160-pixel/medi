@@ -128,10 +128,15 @@ jobs:
                 const fixedLinks = mobile
                   ? [clinic, worker, telephone, ['公式LINE', lineUrl]]
                   : [clinic, worker, ['電話', lineUrl]];
-                const pages = ['index.html','company.html','service.html','ser1.html','ser2.html','ser3.html','contact.html','contact-dr.html','privacy.html'];
+                const pages = ['index.html','company.html','service.html','ser1.html','ser2.html','ser3.html','contact.html','contact-dr.html','contact-general.html','privacy.html'];
                 for (const path of pages) {
                   const response = await page.goto(path, {waitUntil:'domcontentloaded'});
                   assert.equal(response.status(), 200);
+                  for (const selector of ['header .nav-link','footer nav a','#contact .contact_btn a']) {
+                    const link = page.locator(selector).filter({hasText:/^お問い合わせ(?:›)?$/});
+                    assert.equal(await link.count(),1, path+' '+selector);
+                    assert.equal(await link.getAttribute('href'),'contact-general.html', path+' '+selector);
+                  }
                   const fixed = page.locator('.fix_bn');
                   const links = fixed.getByRole('link');
                   assert.equal(await links.count(), fixedLinks.length);
@@ -172,6 +177,19 @@ jobs:
                   if (mobile) assert.ok(blue.top > yellow.bottom && Math.abs(blue.left-yellow.left) < 2, path);
                   else assert.ok(blue.left > yellow.right && Math.abs(blue.top-yellow.top) < 2, path);
                 }
+                for (const [source, area] of [['index.html','header .nav-link'],['service.html','footer nav a'],['company.html','.contact_btn a']]) {
+                  await page.goto(source,{waitUntil:'domcontentloaded'});
+                  if (mobile && area.startsWith('header')) await page.locator('.menu-toggle').tap();
+                  const contactLink = page.locator(area).filter({hasText:/^お問い合わせ(?:›)?$/});
+                  if (mobile) await contactLink.tap(); else await contactLink.click();
+                  await page.waitForURL(new URL('contact-general.html',origin).href);
+                  await page.getByRole('heading',{level:1,name:'総合お問い合わせ',exact:true}).waitFor({state:'visible'});
+                }
+                const embedded = page.locator('#container iframe');
+                await embedded.first().waitFor({state:'visible'});
+                const formFrame = page.frameLocator('#container iframe').first();
+                await formFrame.locator('input:not([type=hidden]):visible,textarea:visible,select:visible').first().waitFor({state:'visible',timeout:20000});
+                console.log(width+'px: ten pages link to general inquiries. Header, footer and contact button opened the new page; live embedded form fields displayed. Frame '+await embedded.first().getAttribute('src'));
                 for (const [i,target] of ['contact.html','contact-dr.html'].entries()) {
                   const link = page.locator('#contact .cta-pair--contact a').nth(i);
                   if (mobile) await link.tap(); else await link.click();
@@ -179,7 +197,7 @@ jobs:
                   await page.getByRole('heading',{name:'お問い合わせ',exact:true}).waitFor({state:'visible'});
                   await page.locator('.formmailer-embed, iframe[src*="form-mailer.jp"]').first().waitFor({state:'attached'});
                 }
-                console.log(width+'px: both new contact banners rendered below the button on all nine pages and opened the matching forms.');
+                console.log(width+'px: both new contact banners rendered below the button on all ten pages and opened the matching forms.');
                 for (const [name, target] of fixedLinks.slice(0,2)) {
                   const link = page.locator('.fix_bn').getByRole('link',{name,exact:true});
                   const response = page.waitForResponse(r => r.request().isNavigationRequest() && r.url() === new URL(target,origin).href);
@@ -194,7 +212,7 @@ jobs:
                 await outgoing;
                 const lineResponse = await context.request.get(lineUrl,{maxRedirects:0});
                 assert.ok(lineResponse.status() >= 200 && lineResponse.status() < 400, 'LINE short link response '+lineResponse.status());
-                console.log(width+'px: fixed banner order and correct destinations on all 9 pages; both forms opened. LINE link activated ('+lineResponse.status()+'); '+(mobile?'tap-to-call and visible LINE icon verified.':'desktop phone button opened LINE.'));
+                console.log(width+'px: fixed banner order and correct destinations on all 10 pages; both forms opened. LINE link activated ('+lineResponse.status()+'); '+(mobile?'tap-to-call and visible LINE icon verified.':'desktop phone button opened LINE.'));
                 for (const [index,[file,target]] of [['btn_y.png','contact.html'],['btn_b.png','contact-dr.html']].entries()) {
                   const home=await page.goto(origin,{waitUntil:'domcontentloaded'});
                   assert.equal(home.status(),200);

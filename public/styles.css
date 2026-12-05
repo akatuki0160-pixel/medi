@@ -817,7 +817,7 @@ img.kaigoimgspnone{display: none;}
     line-height: 1.2;
   }
   .fix_cont--desktop { display: none; }
-  .fix_cont--phone { color: #29210b; }
+  .fix_cont--phone { color: #fff; }
   .fix_cont--line { background: #fff; color: #17572e; }
   .fix_cont-icon {
     display: block;

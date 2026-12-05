@@ -18,6 +18,58 @@ jobs:
           node <<'TEST'
           const {chromium} = require('playwright-core');
           const assert = require('node:assert/strict');
+          async function verifyPartnerLoop(page, width, mobile) {
+            const track = page.locator('.partner-track');
+            const groups = track.locator('.partner-grid');
+            const names = ['専門病院','介護施設','一般総合病院','クリニック'];
+            assert.equal(await groups.count(),2);
+            assert.equal(await groups.nth(1).getAttribute('aria-hidden'),'true');
+            for (const group of await groups.all()) {
+              assert.deepEqual(await group.locator('figcaption').allTextContents(),names);
+              await group.locator('img').evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
+            }
+            const toggle = page.locator('.partner-playback');
+            await toggle.scrollIntoViewIfNeeded();
+            const x = () => track.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m41);
+            const prior = await x();
+            await page.waitForTimeout(200);
+            assert.ok((await x()) < prior - 2, 'partner pictures move to the left');
+            if (mobile) await toggle.tap(); else await toggle.click();
+            assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+            const paused = await x();
+            await page.waitForTimeout(180);
+            assert.ok(Math.abs(await x()-paused)<0.1,'partner pictures stay paused');
+            const seam = await track.evaluate(el => {
+              const animation = el.getAnimations()[0];
+              const duration = animation.effect.getTiming().duration;
+              const [first,second] = el.children;
+              const viewport = el.parentElement.getBoundingClientRect();
+              const xs = group => [...group.querySelectorAll('img')].map(img => img.getBoundingClientRect().x);
+              animation.currentTime = duration - 1;
+              const ending = xs(second);
+              const last = first.lastElementChild.getBoundingClientRect();
+              const gap = second.firstElementChild.getBoundingClientRect().x - last.right;
+              const normalGap = first.children[1].getBoundingClientRect().x - first.children[0].getBoundingClientRect().right;
+              animation.currentTime = duration + 1;
+              const starting = xs(first);
+              return {ending,starting,gap,normalGap,imageWidth:first.querySelector('img').getBoundingClientRect().width,viewport:viewport.width};
+            });
+            assert.ok(seam.ending.every((v,i)=>Math.abs(v-seam.starting[i])<1),'same positions on both sides of seam');
+            assert.ok(seam.gap>0 && Math.abs(seam.gap-seam.normalGap)<1,'gap stays uniform');
+            assert.ok(Math.abs(seam.viewport - width)<2);
+            assert.ok(seam.imageWidth >= width*(mobile?0.7:0.22));
+            if (mobile) await toggle.tap(); else await toggle.click();
+            assert.equal(await toggle.getAttribute('aria-pressed'),'false');
+            assert.equal(await track.evaluate(el=>getComputedStyle(el).animationPlayState),'running');
+            await page.emulateMedia({reducedMotion:'reduce'});
+            await toggle.waitFor({state:'hidden'});
+            assert.equal(await groups.count(),1);
+            assert.deepEqual(await track.locator('figcaption').allTextContents(),names);
+            assert.equal(await track.evaluate(el=>el.getAnimations().length),0);
+            await page.emulateMedia({reducedMotion:'no-preference'});
+            await toggle.waitFor({state:'visible'});
+            console.log(width+'px: all four partner photos and captions, leftward movement, gap-free loop transition, pause/resume and reduced motion passed.');
+          }
           async function verifySlideshow(page, width, mobile) {
             const frames = page.locator('.hero-slides .hero-slide');
             const images = frames.locator('img');
@@ -251,6 +303,7 @@ jobs:
                     for (const edge of alignment.edges) assert.ok(Math.abs(edge-alignment.right)<2,JSON.stringify(alignment));
                     console.log(width+'px: labels, title and description aligned at '+alignment.right+'px');
                     await verifySlideshow(page, width, mobile);
+                    await verifyPartnerLoop(page, width, mobile);
                   }
                   const banner=page.locator('.hero + .cta-pair a').nth(index);
                   await banner.waitFor({state:'visible'});

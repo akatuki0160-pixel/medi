@@ -36,6 +36,11 @@ jobs:
             assert.ok((await x()) < prior - 2, 'partner pictures move to the left');
             if (mobile) await toggle.tap(); else await toggle.click();
             assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+            await track.evaluate(async el => {
+              const animation = el.getAnimations()[0];
+              await animation.ready;
+              await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            });
             const paused = await x();
             await page.waitForTimeout(180);
             assert.ok(Math.abs(await x()-paused)<0.1,'partner pictures stay paused');

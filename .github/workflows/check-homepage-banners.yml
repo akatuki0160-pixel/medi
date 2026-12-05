@@ -78,17 +78,12 @@ jobs:
             console.log(width+'px: no partner pause button; continuous motion, automatic wrap into the next cycle, four photos and reduced motion passed.');
           }
           async function verifySlideshow(page, width, mobile) {
-            const frames = page.locator('.hero-slides .hero-slide');
-            const images = frames.locator('img');
-            const current = () => page.locator('.hero-slide.is-current img').getAttribute('src');
-            const toggle = page.locator('.hero-playback');
-            const expected = ['top_kv.png','hero-team.webp','hero-care.webp','hero-hands.webp'].map(name=>'images/'+name);
-            assert.deepEqual(await images.evaluateAll(items=>items.map(img=>img.getAttribute('src'))),expected);
-            await images.evaluateAll(items=>Promise.all(items.map(img=>img.decode())));
-            const positions = () => page.locator('.hero-labels, .hero--home h1, .hero--home .hero-lead').evaluateAll(items => items.map(el=>{
-              const r=el.getBoundingClientRect();
-              return [r.x+scrollX,r.y+scrollY,r.width,r.height];
-            }));
+            const hero = page.locator('.hero--home');
+            assert.equal(await hero.locator('button, .hero-indicators, .hero-playback').count(), 0);
+            const images = hero.locator('.hero-slide img');
+            const expected = ['top_kv.png', 'hero-team.webp', 'hero-care.webp', 'hero-hands.webp'].map(name => 'images/' + name);
+            assert.deepEqual(await images.evaluateAll(items => items.map(img => img.getAttribute('src'))), expected);
+            await images.evaluateAll(items => Promise.all(items.map(img => img.decode())));
             if (mobile) {
               const menu = page.locator('.menu-toggle');
               await menu.tap();
@@ -96,80 +91,59 @@ jobs:
               await menu.tap();
               await page.locator('header .dropdown-menu a[href="ser3.html"]').waitFor({state:'hidden'});
             }
+            const positions = () => hero.locator('.hero-labels, h1, .hero-lead').evaluateAll(items => items.map(el => {
+              const rect = el.getBoundingClientRect();
+              return [rect.x + scrollX, rect.y + scrollY, rect.width, rect.height];
+            }));
+            await page.evaluate(() => document.fonts.ready);
             const original = await positions();
+            const current = () => hero.locator('.is-current img').getAttribute('src');
             let index = expected.indexOf(await current());
-            for(let i=0; i<4; i++){
-              index=(index+1)%4;
-              await page.waitForFunction(src=>{
-                const frame=document.querySelector('.hero-slide.is-current');
-                return frame.querySelector('img').getAttribute('src')===src && Number(getComputedStyle(frame).opacity)>0.995;
-              },expected[index],{timeout:8000});
-              assert.deepEqual(await positions(),original);
-            }
-            const press = () => mobile ? toggle.tap() : toggle.click();
-            await press();
-            assert.equal(await toggle.getAttribute('aria-pressed'),'true');
-            const dots = page.locator('.hero-indicators button');
-            assert.equal(await dots.count(), expected.length);
-            const verifySelection = async index => {
-              await page.waitForFunction(src => {
-                const photo = document.querySelector('.hero-slide.is-current img');
-                return photo.getAttribute('src') === src && !document.querySelector('.hero-slide.is-previous');
-              },expected[index]);
-              assert.equal(await dots.nth(index).getAttribute('aria-current'),'true');
-              assert.equal(await page.locator('.hero-indicators button[aria-current="true"]').count(),1);
-              assert.deepEqual(await positions(),original);
-            };
-            for (const index of [1,3,2,0]) {
-              const prior = await current();
-              if (mobile) await dots.nth(index).tap(); else await dots.nth(index).click();
-              if (prior !== expected[index]) {
-                const isSliding = await page.locator('.hero-slide.is-current').evaluate(el =>
-                  el.getAnimations().some(a => {
-                    const keys = a.effect.getKeyframes();
-                    return keys.every(k => !('opacity' in k)) && keys[0].transform !== keys[keys.length - 1].transform;
-                  })
-                );
-                assert.ok(isSliding,'Expected horizontal movement');
-                assert.deepEqual(await positions(),original);
-              }
-              await verifySelection(index);
+            assert.ok(index >= 0);
+            let lastStart;
+            for (let step = 0; step < expected.length; step++) {
+              index = (index + 1) % expected.length;
+              const sample = await page.waitForFunction(src => {
+                const slide = document.querySelector('.hero-slide.is-current');
+                if (slide.querySelector('img').getAttribute('src') !== src) return false;
+                const incoming = slide.getAnimations()[0];
+                const previous = document.querySelector('.hero-slide.is-previous');
+                const outgoing = previous?.getAnimations()[0];
+                if (!incoming || !outgoing || incoming.startTime === null) return false;
+                const x = el => new DOMMatrix(getComputedStyle(el).transform).m41;
+                if (x(slide) <= 0 || x(previous) >= 0) return false;
+                return {start:incoming.startTime, duration:incoming.effect.getTiming().duration};
+              }, expected[index], {timeout:9500});
+              const {start, duration} = await sample.jsonValue();
+              await sample.dispose();
+              assert.equal(duration, 1100);
+              if (lastStart !== undefined) assert.ok(Math.abs(start - lastStart - 6500) < 600, '6.5 second slide interval');
+              lastStart = start;
+              assert.deepEqual(await positions(), original);
+              await hero.locator('.is-previous').waitFor({state:'detached'});
+              assert.equal(await current(), expected[index]);
             }
             if (mobile) {
-              const browserSession = await page.context().newCDPSession(page);
-              const box = await page.locator('.hero--home').boundingBox();
+              const session = await page.context().newCDPSession(page);
+              const box = await hero.boundingBox();
               const y = Math.round(box.y + box.height * 0.55);
-              const swipe = async (from,to) => {
+              for (const [from, to, step] of [[0.78,0.22,1],[0.22,0.78,-1]]) {
                 for (const [type,x] of [['touchStart',from],['touchMove',to],['touchEnd',to]]) {
-                  await browserSession.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:Math.round(box.x+box.width*x),y}]});
+                  await session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:Math.round(box.x+box.width*x),y}]});
                 }
-              };
-              await swipe(0.78,0.22);
-              await verifySelection(1);
-              await swipe(0.22,0.78);
-              await verifySelection(0);
-              await browserSession.detach();
-            } else {
-              await dots.nth(2).focus();
-              await page.keyboard.press('Enter');
-              await verifySelection(2);
+                index = (index + step + expected.length) % expected.length;
+                await page.waitForFunction(src => document.querySelector('.hero-slide.is-current img').getAttribute('src') === src, expected[index], {timeout:1800});
+                await hero.locator('.is-previous').waitFor({state:'detached'});
+                assert.deepEqual(await positions(), original);
+              }
+              await session.detach();
             }
-            console.log(width+'px: four indicator selections, actual horizontal movement, selected dot, fixed text and '+(mobile?'touch swipes':'keyboard activation')+' passed.');
-            const stopped=await current();
-            await page.waitForTimeout(5250);
-            assert.equal(await current(),stopped);
-            await press();
-            await page.waitForFunction(src=>document.querySelector('.hero-slide.is-current img').getAttribute('src')!==src,stopped,{timeout:7000});
-            console.log(width+'px: four photos cycled in order, text stayed fixed, pause and resume passed.');
+            console.log(width+'px: no hero controls, four backgrounds looped horizontally, text remained fixed, 6.5 s interval and 1.1 s transitions verified.');
             await page.emulateMedia({reducedMotion:'reduce'});
             await page.reload({waitUntil:'domcontentloaded'});
-            await toggle.waitFor({state:'hidden'});
-            assert.equal(await current(),expected[0]);
-            await page.waitForTimeout(5250);
-            assert.equal(await current(),expected[0]);
-            await dots.nth(2).click();
-            await verifySelection(2);
-            assert.equal(await page.locator('.hero-slide.is-current').evaluate(e=>e.getAnimations().length),0);
+            assert.equal(await current(), expected[0]);
+            await page.waitForTimeout(6800);
+            assert.equal(await current(), expected[0]);
             await page.emulateMedia({reducedMotion:'no-preference'});
             console.log(width+'px: reduced-motion preference kept the first background still.');
           }

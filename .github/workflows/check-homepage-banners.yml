@@ -21,6 +21,9 @@ jobs:
           async function verifySquareButtons(page, width, path) {
             const bar = page.locator('.fix_bn');
             await bar.locator('img').evaluate(img => img.decode());
+            const phone = bar.locator('a[href^="tel:"]');
+            const colors = await phone.locator('.fix_cont-label, .fix_cont-icon').evaluateAll(nodes => nodes.map(el => getComputedStyle(el).color));
+            assert.deepEqual(colors, ['rgb(255, 255, 255)', 'rgb(255, 255, 255)'], path+' white phone icon and label');
             await page.waitForFunction(() => [...document.querySelectorAll('.fix_bn use')].every(icon => icon.getBBox().width > 0), null, {timeout:10000});
             const buttons = await bar.getByRole('link').evaluateAll(links => links.map(link => {
               const box = link.getBoundingClientRect();

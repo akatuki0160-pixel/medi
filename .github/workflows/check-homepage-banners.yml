@@ -197,11 +197,14 @@ jobs:
                 const fixedLinks = mobile
                   ? [clinic, worker, telephone, ['公式LINE', lineUrl]]
                   : [clinic, worker, ['電話', lineUrl]];
+                const siteTitle = '6C医療人材｜メディサーブ株式会社';
                 const pages = ['index.html','company.html','service.html','ser1.html','ser2.html','ser3.html','contact.html','contact-dr.html','contact-general.html','privacy.html'];
                 let sharedHome;
                 for (const path of pages) {
                   const response = await page.goto(path, {waitUntil:'domcontentloaded'});
                   assert.equal(response.status(), 200);
+                  assert.equal(await page.locator('head > title').count(), 1, path);
+                  assert.equal(await page.title(), siteTitle, path);
                   const shared = await page.evaluate(() => {
                     const selectors = ['header.site-header', '#contact', 'footer.site-footer', '.fix_bn', '#pagetop'];
                     return selectors.map(selector => {
@@ -307,6 +310,7 @@ jobs:
                   if (mobile) assert.ok(blue.top > yellow.bottom && Math.abs(blue.left-yellow.left) < 2, path);
                   else assert.ok(blue.left > yellow.right && Math.abs(blue.top-yellow.top) < 2, path);
                 }
+                console.log(width+'px: verified the browser title '+siteTitle+' on all '+pages.length+' pages.');
                 console.log(width+'px: TOP header, footer, pre-footer contact block, fixed banner and working back-to-top control verified across all 10 pages.');
                 console.log(width+'px: mobile LINE menu link verified on all 10 pages, '+(mobile?'below the healthcare worker button and tappable.':'hidden on desktop.'));
                 const names = {
@@ -337,7 +341,7 @@ jobs:
                   if (mobile) await link.tap(); else await link.click();
                   await page.waitForURL(new URL(target,origin).href);
                   await page.getByRole('heading',{level:1,name:names[target],exact:true}).waitFor({state:'visible'});
-                  assert.equal(await page.title(),names[target]+'｜メディサーブ株式会社');
+                  assert.equal(await page.title(),siteTitle);
                   await page.locator('.formmailer-embed, iframe[src*="form-mailer.jp"]').first().waitFor({state:'attached'});
                 }
                 console.log(width+'px: both new contact banners rendered below the button on all ten pages and opened the matching forms.');
@@ -348,7 +352,7 @@ jobs:
                   assert.equal((await response).status(),200);
                   await page.waitForURL(new URL(target,origin).href);
                   await page.getByRole('heading',{level:1,name:names[target],exact:true}).waitFor({state:'visible'});
-                  assert.equal(await page.title(),names[target]+'｜メディサーブ株式会社');
+                  assert.equal(await page.title(),siteTitle);
                 }
                 const lineLink = page.locator('.fix_bn').getByRole('link',{name:mobile?'公式LINE':'電話（公式LINEを開く）',exact:true});
                 const outgoing = page.waitForRequest(r => r.isNavigationRequest() && r.url() === lineUrl);
@@ -409,7 +413,7 @@ jobs:
                   assert.equal(await banner.locator('img').getAttribute('src'),'images/'+file);
                   if (mobile) await banner.tap(); else await banner.click();
                   await page.getByRole('heading',{level:1,name:names[target],exact:true}).waitFor({state:'visible'});
-                  assert.equal(await page.title(),names[target]+'｜メディサーブ株式会社');
+                  assert.equal(await page.title(),siteTitle);
                   assert.equal(page.url(),new URL(target,origin).href);
                   await page.locator('.formmailer-embed, iframe[src*="form-mailer.jp"]').first().waitFor({state:'attached'});
                   console.log(width+'px: '+file+' layout and navigation to '+target+' passed.');

@@ -47,6 +47,7 @@ jobs:
                     });
                     assert.equal(alignment.titleStyle,'right');
                     assert.equal(alignment.leadStyle,'right');
+                    assert.ok(alignment.right <= width - 12, JSON.stringify(alignment));
                     for (const edge of alignment.edges) assert.ok(Math.abs(edge-alignment.right)<2,JSON.stringify(alignment));
                     console.log(width+'px: labels, title and description aligned at '+alignment.right+'px');
                   }

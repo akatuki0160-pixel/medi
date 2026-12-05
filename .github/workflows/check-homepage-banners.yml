@@ -152,7 +152,34 @@ jobs:
                     assert.ok(a.hit && Math.abs(a.bottom - a.viewport) < 2, path);
                     if (i) assert.ok(layout[i-1].x < a.x, path);
                   }
+                  const contact = page.locator('section#contact');
+                  const pair = contact.locator('.contact_btn + .cta-pair--contact');
+                  const images = pair.locator('a img');
+                  assert.deepEqual(await images.evaluateAll(items => items.map(img => [img.getAttribute('src'), img.closest('a').getAttribute('href')])), [
+                    ['images/btn_y.png', 'contact.html'], ['images/btn_b.png','contact-dr.html']
+                  ], path);
+                  await pair.scrollIntoViewIfNeeded();
+                  await images.evaluateAll(items => Promise.all(items.map(img => img.decode())));
+                  const layoutBelowButton = await contact.evaluate(el => {
+                    const [yellow,blue] = el.querySelectorAll('.cta-pair--contact img');
+                    const rect = node => node.getBoundingClientRect().toJSON();
+                    return [el, el.querySelector('.contact_btn a'), yellow, blue].map(rect);
+                  });
+                  const [section,button,yellow,blue] = layoutBelowButton;
+                  for (const img of [yellow,blue]) {
+                    assert.ok(img.width > 0 && img.height > 0 && img.top >= button.bottom+10 && img.bottom <= section.bottom && img.left >= 0 && img.right <= width+1, path);
+                  }
+                  if (mobile) assert.ok(blue.top > yellow.bottom && Math.abs(blue.left-yellow.left) < 2, path);
+                  else assert.ok(blue.left > yellow.right && Math.abs(blue.top-yellow.top) < 2, path);
                 }
+                for (const [i,target] of ['contact.html','contact-dr.html'].entries()) {
+                  const link = page.locator('#contact .cta-pair--contact a').nth(i);
+                  if (mobile) await link.tap(); else await link.click();
+                  await page.waitForURL(new URL(target,origin).href);
+                  await page.getByRole('heading',{name:'お問い合わせ',exact:true}).waitFor({state:'visible'});
+                  await page.locator('.formmailer-embed, iframe[src*="form-mailer.jp"]').first().waitFor({state:'attached'});
+                }
+                console.log(width+'px: both new contact banners rendered below the button on all nine pages and opened the matching forms.');
                 for (const [name, target] of fixedLinks.slice(0,2)) {
                   const link = page.locator('.fix_bn').getByRole('link',{name,exact:true});
                   const response = page.waitForResponse(r => r.request().isNavigationRequest() && r.url() === new URL(target,origin).href);

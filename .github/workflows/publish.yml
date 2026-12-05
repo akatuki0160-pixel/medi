@@ -1,0 +1,43 @@
+name: Publish to ConoHa
+
+on:
+  push:
+    branches: [main]
+    paths: ['public/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medi-production
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Upload site files over FTPS
+        uses: SamKirkland/FTP-Deploy-Action@a51268f67f6605236975928ae28b0f7e9971d50a # v4.3.6
+        with:
+          server: www264.conoha.ne.jp
+          username: ${{ secrets.CONOHA_FTP_USER }}
+          password: ${{ secrets.CONOHA_FTP_PASSWORD }}
+          protocol: ftps
+          security: strict
+          local-dir: ./public/
+          server-dir: ./
+
+      - name: Verify the published homepage
+        shell: bash
+        run: |
+          url="https://medi.test-page.tokyo/?deploy=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          curl --fail --silent --show-error --retry 3 --max-time 30 "$url" -o "$RUNNER_TEMP/live.html"
+          cmp public/index.html "$RUNNER_TEMP/live.html"

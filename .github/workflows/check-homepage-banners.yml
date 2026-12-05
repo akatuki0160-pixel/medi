@@ -50,6 +50,52 @@ jobs:
             const press = () => mobile ? toggle.tap() : toggle.click();
             await press();
             assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+            const dots = page.locator('.hero-indicators button');
+            assert.equal(await dots.count(), expected.length);
+            const verifySelection = async index => {
+              await page.waitForFunction(src => {
+                const photo = document.querySelector('.hero-slide.is-current img');
+                return photo.getAttribute('src') === src && !document.querySelector('.hero-slide.is-previous');
+              },expected[index]);
+              assert.equal(await dots.nth(index).getAttribute('aria-current'),'true');
+              assert.equal(await page.locator('.hero-indicators button[aria-current="true"]').count(),1);
+              assert.deepEqual(await positions(),original);
+            };
+            for (const index of [1,3,2,0]) {
+              const prior = await current();
+              if (mobile) await dots.nth(index).tap(); else await dots.nth(index).click();
+              if (prior !== expected[index]) {
+                const isSliding = await page.locator('.hero-slide.is-current').evaluate(el =>
+                  el.getAnimations().some(a => {
+                    const keys = a.effect.getKeyframes();
+                    return keys.every(k => !('opacity' in k)) && keys[0].transform !== keys[keys.length - 1].transform;
+                  })
+                );
+                assert.ok(isSliding,'Expected horizontal movement');
+                assert.deepEqual(await positions(),original);
+              }
+              await verifySelection(index);
+            }
+            if (mobile) {
+              const browserSession = await page.context().newCDPSession(page);
+              const box = await page.locator('.hero--home').boundingBox();
+              const y = Math.round(box.y + box.height * 0.55);
+              const swipe = async (from,to) => {
+                for (const [type,x] of [['touchStart',from],['touchMove',to],['touchEnd',to]]) {
+                  await browserSession.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:Math.round(box.x+box.width*x),y}]});
+                }
+              };
+              await swipe(0.78,0.22);
+              await verifySelection(1);
+              await swipe(0.22,0.78);
+              await verifySelection(0);
+              await browserSession.detach();
+            } else {
+              await dots.nth(2).focus();
+              await page.keyboard.press('Enter');
+              await verifySelection(2);
+            }
+            console.log(width+'px: four indicator selections, actual horizontal movement, selected dot, fixed text and '+(mobile?'touch swipes':'keyboard activation')+' passed.');
             const stopped=await current();
             await page.waitForTimeout(5250);
             assert.equal(await current(),stopped);
@@ -62,6 +108,9 @@ jobs:
             assert.equal(await current(),expected[0]);
             await page.waitForTimeout(5250);
             assert.equal(await current(),expected[0]);
+            await dots.nth(2).click();
+            await verifySelection(2);
+            assert.equal(await page.locator('.hero-slide.is-current').evaluate(e=>e.getAnimations().length),0);
             await page.emulateMedia({reducedMotion:'no-preference'});
             console.log(width+'px: reduced-motion preference kept the first background still.');
           }

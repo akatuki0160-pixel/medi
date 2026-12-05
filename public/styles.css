@@ -789,6 +789,8 @@ img.kaigoimgspnone{display: none;}
 
   .global-nav{display:block!important;position:absolute;top:58px;left:0;right:0;height:calc(100vh - 58px)!important;max-height:calc(100vh - 58px);overflow-y:auto;background:#fff;opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .22s ease,transform .22s ease,visibility .22s ease;box-shadow:0 14px 26px rgba(0,0,0,.18);z-index:100}
   .global-nav.is-open{opacity:1;visibility:visible;transform:translateY(0)}
+  .global-nav:not(.is-open),
+  .global-nav:not(.is-open) .dropdown-menu { visibility: hidden; pointer-events: none; }
   .nav-inner{display:block;width:100%;height:auto;margin:0;padding:0;background:#fff}
   .nav-item{display:block;height:auto;border-bottom:1px solid #d7e0e7}
   .nav-item::after{display:none}

@@ -121,6 +121,38 @@ jobs:
               for (const [width,height,mobile] of [[1440,900,false],[390,844,true]]) {
                 const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'ja-JP',baseURL:origin});
                 const page=await context.newPage();
+                const clinic = ['医療機関の方', 'contact.html'];
+                const worker = ['医療従事者の方', 'contact-dr.html'];
+                const telephone = ['電話', 'tel:03-3242-3291'];
+                const fixedLinks = mobile ? [worker, clinic, telephone] : [clinic, worker, telephone];
+                const pages = ['index.html','company.html','service.html','ser1.html','ser2.html','ser3.html','contact.html','contact-dr.html','privacy.html'];
+                for (const path of pages) {
+                  const response = await page.goto(path, {waitUntil:'domcontentloaded'});
+                  assert.equal(response.status(), 200);
+                  const fixed = page.locator('.fix_bn');
+                  const links = fixed.getByRole('link');
+                  assert.equal(await links.count(), 3);
+                  const layout = await links.evaluateAll(items => items.map(a => {
+                    const r = a.getBoundingClientRect();
+                    const hit = document.elementFromPoint(r.x + r.width/2, r.y + r.height/2);
+                    return {label:a.innerText.trim(), href:a.getAttribute('href'), x:r.x,
+                      bottom:r.bottom, hit:a.contains(hit), viewport:innerHeight};
+                  }));
+                  assert.deepEqual(layout.map(a => [a.label,a.href]), fixedLinks, path);
+                  for (const [i,a] of layout.entries()) {
+                    assert.ok(a.hit && Math.abs(a.bottom - a.viewport) < 2, path);
+                    if (i) assert.ok(layout[i-1].x < a.x, path);
+                  }
+                }
+                for (const [name, target] of fixedLinks.slice(0,2)) {
+                  const link = page.locator('.fix_bn').getByRole('link',{name,exact:true});
+                  const response = page.waitForResponse(r => r.request().isNavigationRequest() && r.url() === new URL(target,origin).href);
+                  if (mobile) await link.tap(); else await link.click();
+                  assert.equal((await response).status(),200);
+                  await page.waitForURL(new URL(target,origin).href);
+                  await page.getByRole('heading',{name:'お問い合わせ',exact:true}).waitFor({state:'visible'});
+                }
+                console.log(width+'px: fixed contact bar order, mouse/touch targets and telephone link passed on all 9 pages; both contact links opened their forms.');
                 for (const [index,[file,target]] of [['btn_y.png','contact.html'],['btn_b.png','contact-dr.html']].entries()) {
                   const home=await page.goto(origin,{waitUntil:'domcontentloaded'});
                   assert.equal(home.status(),200);

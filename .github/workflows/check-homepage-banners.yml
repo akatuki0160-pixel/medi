@@ -1,0 +1,64 @@
+name: Check published homepage banners
+on:
+  push:
+    branches: ['qa/homepage-hero-layout']
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the headline, banner placement and both links
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          npm install --silent --no-audit --no-fund --ignore-scripts --no-save playwright-core@1.56.1
+          export CHROME_BIN="$(command -v google-chrome)"
+          node <<'TEST'
+          const {chromium} = require('playwright-core');
+          const assert = require('node:assert/strict');
+          (async () => {
+            const origin='https://medi.test-page.tokyo/';
+            const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
+            try {
+              for (const [width,height,mobile] of [[1440,900,false],[390,844,true]]) {
+                const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'ja-JP',baseURL:origin});
+                const page=await context.newPage();
+                for (const [index,[file,target]] of [['btn_y.png','contact.html'],['btn_b.png','contact-dr.html']].entries()) {
+                  const home=await page.goto(origin,{waitUntil:'domcontentloaded'});
+                  assert.equal(home.status(),200);
+                  const banner=page.locator('.hero + .cta-pair a').nth(index);
+                  await banner.waitFor({state:'visible'});
+                  await page.locator('.hero + .cta-pair img').evaluateAll(imgs => Promise.all(imgs.map(img=>img.decode())));
+                  const layout=await page.evaluate(()=>{
+                    const hero=document.querySelector('.hero'),pair=hero.nextElementSibling;
+                    const box=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,b:r.bottom,r:r.right};};
+                    return {title:hero.querySelector('h1').textContent,hero:box(hero),images:[...pair.querySelectorAll('img')].map(box),
+                      next:pair.nextElementSibling.querySelector('h2').textContent,heading:box(pair.nextElementSibling.querySelector('h2')),background:getComputedStyle(hero).backgroundImage,
+                      overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};
+                  });
+                  assert.equal(layout.title,'外国人医療・介護人材の採用から定着まで');
+                  assert.equal(layout.next,'パートナーシップで、ともに未来を創る。');
+                  assert.ok(layout.background.includes('top_kv.png'));
+                  const [yellow,blue]=layout.images;
+                  assert.equal(layout.images.length,2);
+                  for(const image of layout.images){
+                    assert.ok(image.w>0 && image.h>0 && image.y>=layout.hero.b-1 && image.b<=layout.heading.y+1);
+                    assert.ok(image.x>=0 && image.r<=width+1);
+                  }
+                  assert.ok(!layout.overflow);
+                  if (mobile) assert.ok(blue.y>=yellow.b && Math.abs(blue.x-yellow.x)<2);
+                  else assert.ok(blue.x>=yellow.r && Math.abs(blue.y-yellow.y)<2);
+                  assert.equal(await banner.locator('img').getAttribute('src'),'images/'+file);
+                  if (mobile) await banner.tap(); else await banner.click();
+                  await page.getByRole('heading',{name:'お問い合わせ',exact:true}).waitFor({state:'visible'});
+                  assert.equal(page.url(),new URL(target,origin).href);
+                  assert.equal(await page.locator('.formmailer-embed').count(),1);
+                  console.log(width+'px: '+file+' layout and navigation to '+target+' passed.');
+                }
+                await context.close();
+              }
+            } finally { await browser.close(); }
+          })().catch(err=>{console.error(err);process.exitCode=1;});
+          TEST

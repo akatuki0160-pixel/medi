@@ -201,6 +201,39 @@ jobs:
                 for (const path of pages) {
                   const response = await page.goto(path, {waitUntil:'domcontentloaded'});
                   assert.equal(response.status(), 200);
+                  const nav = page.locator('#global-nav');
+                  const lineMenu = nav.locator('.mobile-nav-actions a').filter({hasText:'公式ライン'});
+                  assert.equal(await lineMenu.count(), 1, path);
+                  assert.equal(await lineMenu.getAttribute('href'), lineUrl, path);
+                  assert.equal(await lineMenu.isVisible(), false, path);
+                  if (mobile) {
+                    const toggle = page.locator('.menu-toggle');
+                    await toggle.tap();
+                    await lineMenu.waitFor({state:'visible'});
+                    await nav.evaluate(el => el.scrollTop = el.scrollHeight);
+                    const layout = await lineMenu.evaluate(link => {
+                      const prior = link.previousElementSibling;
+                      const rect = link.getBoundingClientRect();
+                      const previous = prior.getBoundingClientRect();
+                      return {
+                        afterWorker: prior.getAttribute('href') === 'contact-dr.html' && prior.textContent.includes('医療従事者の方'),
+                        aligned: rect.top > previous.bottom && rect.left === previous.left && rect.width === previous.width,
+                        color: getComputedStyle(link).backgroundColor,
+                        tappable: link.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))
+                      };
+                    });
+                    assert.deepEqual(layout, {afterWorker:true, aligned:true, color:'rgb(57, 205, 2)', tappable:true}, path);
+                    if (path === 'index.html') {
+                      const navigation = page.waitForRequest(req => req.isNavigationRequest() && req.url() === lineUrl);
+                      await nav.getByRole('link', {name:'公式ライン', exact:true}).tap({noWaitAfter:true});
+                      await navigation;
+                      console.log(width+'px: mobile menu LINE button tapped and opened '+lineUrl);
+                      await page.goto(path, {waitUntil:'domcontentloaded'});
+                    } else {
+                      await toggle.tap();
+                      await lineMenu.waitFor({state:'hidden'});
+                    }
+                  }
                   for (const selector of ['header .nav-link','footer nav a','#contact .contact_btn a']) {
                     const link = page.locator(selector).filter({hasText:/^お問い合わせ(?:›)?$/});
                     assert.equal(await link.count(),1, path+' '+selector);
@@ -246,6 +279,7 @@ jobs:
                   if (mobile) assert.ok(blue.top > yellow.bottom && Math.abs(blue.left-yellow.left) < 2, path);
                   else assert.ok(blue.left > yellow.right && Math.abs(blue.top-yellow.top) < 2, path);
                 }
+                console.log(width+'px: mobile LINE menu link verified on all 10 pages, '+(mobile?'below the healthcare worker button and tappable.':'hidden on desktop.'));
                 const names = {
                   'contact.html': 'お問い合わせ(医療機関の方)',
                   'contact-dr.html': 'お問い合わせ(医療従事者の方)'

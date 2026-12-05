@@ -30,6 +30,13 @@ jobs:
               const r=el.getBoundingClientRect();
               return [r.x+scrollX,r.y+scrollY,r.width,r.height];
             }));
+            if (mobile) {
+              const menu = page.locator('.menu-toggle');
+              await menu.tap();
+              await page.locator('header .dropdown-menu a[href="ser3.html"]').waitFor({state:'visible'});
+              await menu.tap();
+              await page.locator('header .dropdown-menu a[href="ser3.html"]').waitFor({state:'hidden'});
+            }
             const original = await positions();
             let index = expected.indexOf(await current());
             for(let i=0; i<4; i++){

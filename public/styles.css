@@ -162,7 +162,7 @@ img.tate{
 .wave--hero-blue{width:1500px;height:450px;border-width:20px;border-color:#62b6e8 transparent transparent transparent;left:-265px;top:-145px;transform:rotate(-10deg)}
 .wave--hero-gold{width:1520px;height:410px;border-width:14px;border-color:#d59a65 transparent transparent transparent;right:-640px;top:285px;transform:rotate(7deg)}
 .cta-pair{display:flex;justify-content:center;gap:40px}
-.hero--home { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
+.hero--home { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; touch-action: pan-y pinch-zoom; }
 .hero-slides,
 .hero-slide,
 .hero-slide--tinted::after {
@@ -174,17 +174,15 @@ img.tate{
   pointer-events: none;
 }
 .hero-slide {
-  opacity: 0;
+  visibility: hidden;
   background: #f3f9fc;
 }
-.hero-slide.is-previous {
-  z-index: 1;
-  opacity: 1;
+.hero-slide.is-previous,
+.hero-slide.is-current {
+  visibility: visible;
 }
 .hero-slide.is-current {
-  z-index: 2;
-  opacity: 1;
-  transition: opacity 900ms ease-in-out;
+  z-index: 1;
 }
 .hero-slide img {
   width: 100%;
@@ -228,12 +226,46 @@ img.tate{
   border-width: 7px 0 7px 11px;
   border-left-color: currentColor;
 }
+.hero-indicators {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .9);
+}
+.hero-indicators:not([hidden]) {
+  display: flex;
+}
+.hero-indicators button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.hero-indicators button::before {
+  content: "";
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.hero-indicators button[aria-current="true"]::before {
+  background: currentColor;
+}
+.hero-indicators button:focus-visible,
 .hero-playback:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-slide.is-current { transition: none; }
 }
 @media (max-width: 620px) {
   .hero-slide--tinted::after { background: rgba(245, 251, 255, .76); }

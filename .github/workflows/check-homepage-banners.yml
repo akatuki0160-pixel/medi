@@ -22,6 +22,7 @@ jobs:
             const track = page.locator('.partner-track');
             const groups = track.locator('.partner-grid');
             const names = ['専門病院','介護施設','一般総合病院','クリニック'];
+            await track.locator('.partner-grid[aria-hidden="true"]').waitFor({state:'attached'});
             assert.equal(await groups.count(),2);
             assert.equal(await groups.nth(1).getAttribute('aria-hidden'),'true');
             for (const group of await groups.all()) {
@@ -59,7 +60,7 @@ jobs:
               const starting = xs(first);
               return {ending,starting,gap,normalGap,imageWidth:first.querySelector('img').getBoundingClientRect().width,viewport:viewport.width};
             });
-            assert.ok(seam.ending.every((v,i)=>Math.abs(v-seam.starting[i])<1),'same positions on both sides of seam');
+            assert.ok(seam.ending.every((v,i)=>Math.abs(v-seam.starting[i])<1),'same positions on both sides of seam: '+JSON.stringify(seam));
             assert.ok(seam.gap>0 && Math.abs(seam.gap-seam.normalGap)<1,'gap stays uniform');
             assert.ok(Math.abs(seam.viewport - width)<2);
             assert.ok(seam.imageWidth >= width*(mobile?0.7:0.22));
@@ -178,6 +179,8 @@ jobs:
               for (const [width,height,mobile] of [[1440,900,false],[390,844,true]]) {
                 const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'ja-JP',baseURL:origin});
                 const page=await context.newPage();
+                await page.goto(origin,{waitUntil:'domcontentloaded'});
+                await verifyPartnerLoop(page, width, mobile);
                 const clinic = ['医療機関の方', 'contact.html'];
                 const worker = ['医療従事者の方', 'contact-dr.html'];
                 const telephone = ['電話', 'tel:03-3242-3291'];
@@ -308,7 +311,6 @@ jobs:
                     for (const edge of alignment.edges) assert.ok(Math.abs(edge-alignment.right)<2,JSON.stringify(alignment));
                     console.log(width+'px: labels, title and description aligned at '+alignment.right+'px');
                     await verifySlideshow(page, width, mobile);
-                    await verifyPartnerLoop(page, width, mobile);
                   }
                   const banner=page.locator('.hero + .cta-pair a').nth(index);
                   await banner.waitFor({state:'visible'});

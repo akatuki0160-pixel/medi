@@ -35,12 +35,14 @@ jobs:
                     assert.equal(source.status(),200);
                     if (mobile && area === 'header') {
                       const menu = page.getByRole('button',{name:'メニューを開く',exact:true});
-                      await menu.click();
+                      await menu.tap();
                       assert.equal(await page.locator('.menu-toggle').getAttribute('aria-expanded'),'true');
                     }
-                    const link = page.locator(area+' nav').getByRole('link',{name:label,exact:true});
+                    const link = page.locator(area+' nav a[href="privacy.html"]');
+                    await link.waitFor({state:'visible'});
+                    assert.equal((await link.innerText()).trim(),label);
                     assert.equal(await link.count(),1);
-                    await link.click();
+                    if (mobile) await link.tap(); else await link.click();
                     await page.locator('article h1').waitFor({state:'visible'});
                     assert.equal(page.url(),destination);
                     assert.equal(await page.locator('article h1').innerText(),label);

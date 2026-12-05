@@ -18,6 +18,46 @@ jobs:
           node <<'TEST'
           const {chromium} = require('playwright-core');
           const assert = require('node:assert/strict');
+          async function verifySlideshow(page, width, mobile) {
+            const frames = page.locator('.hero-slides .hero-slide');
+            const images = frames.locator('img');
+            const current = () => page.locator('.hero-slide.is-current img').getAttribute('src');
+            const toggle = page.locator('.hero-playback');
+            const expected = ['top_kv.png','hero-team.webp','hero-care.webp','hero-hands.webp'].map(name=>'images/'+name);
+            assert.deepEqual(await images.evaluateAll(items=>items.map(img=>img.getAttribute('src'))),expected);
+            await images.evaluateAll(items=>Promise.all(items.map(img=>img.decode())));
+            const positions = () => page.locator('.hero-labels, .hero--home h1, .hero--home .hero-lead').evaluateAll(items => items.map(el=>{
+              const r=el.getBoundingClientRect();
+              return [r.x+scrollX,r.y+scrollY,r.width,r.height];
+            }));
+            const original = await positions();
+            let index = expected.indexOf(await current());
+            for(let i=0; i<4; i++){
+              index=(index+1)%4;
+              await page.waitForFunction(src=>{
+                const frame=document.querySelector('.hero-slide.is-current');
+                return frame.querySelector('img').getAttribute('src')===src && Number(getComputedStyle(frame).opacity)>0.995;
+              },expected[index],{timeout:8000});
+              assert.deepEqual(await positions(),original);
+            }
+            const press = () => mobile ? toggle.tap() : toggle.click();
+            await press();
+            assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+            const stopped=await current();
+            await page.waitForTimeout(5250);
+            assert.equal(await current(),stopped);
+            await press();
+            await page.waitForFunction(src=>document.querySelector('.hero-slide.is-current img').getAttribute('src')!==src,stopped,{timeout:7000});
+            console.log(width+'px: four photos cycled in order, text stayed fixed, pause and resume passed.');
+            await page.emulateMedia({reducedMotion:'reduce'});
+            await page.reload({waitUntil:'domcontentloaded'});
+            await toggle.waitFor({state:'hidden'});
+            assert.equal(await current(),expected[0]);
+            await page.waitForTimeout(5250);
+            assert.equal(await current(),expected[0]);
+            await page.emulateMedia({reducedMotion:'no-preference'});
+            console.log(width+'px: reduced-motion preference kept the first background still.');
+          }
           (async () => {
             const origin='https://medi.test-page.tokyo/';
             const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
@@ -50,6 +90,7 @@ jobs:
                     assert.ok(alignment.right <= width - 12, JSON.stringify(alignment));
                     for (const edge of alignment.edges) assert.ok(Math.abs(edge-alignment.right)<2,JSON.stringify(alignment));
                     console.log(width+'px: labels, title and description aligned at '+alignment.right+'px');
+                    await verifySlideshow(page, width, mobile);
                   }
                   const banner=page.locator('.hero + .cta-pair a').nth(index);
                   await banner.waitFor({state:'visible'});

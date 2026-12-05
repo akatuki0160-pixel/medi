@@ -162,6 +162,19 @@ img.tate{
 .wave--hero-blue{width:1500px;height:450px;border-width:20px;border-color:#62b6e8 transparent transparent transparent;left:-265px;top:-145px;transform:rotate(-10deg)}
 .wave--hero-gold{width:1520px;height:410px;border-width:14px;border-color:#d59a65 transparent transparent transparent;right:-640px;top:285px;transform:rotate(7deg)}
 .cta-pair{display:flex;justify-content:center;gap:40px}
+.hero--home { display: grid; align-items: center; }
+.hero--home .hero-inner { padding-top: 0; }
+.hero--home h1 span { display: inline-block; }
+.hero--home .hero-lead { margin-bottom: 0; }
+
+.cta-pair--after-hero { padding-top: clamp(24px, 3vw, 48px); }
+.cta-pair--after-hero > a { flex: 1; min-width: 0; }
+.cta-pair--after-hero img { width: 100%; height: auto; }
+@media (max-width: 980px) {
+  .cta-pair--after-hero { gap: 16px; }
+  .cta-pair--after-hero > a { flex: none; width: min(100%, 530px); }
+}
+
 .primary-cta{width:420px;height:120px;border:4px solid currentColor;border-radius:24px;display:flex;align-items:center;position:relative;overflow:hidden;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.05)}
 .primary-cta--gold{color:#dd9d05}
 .primary-cta--blue{color:#246ba3}

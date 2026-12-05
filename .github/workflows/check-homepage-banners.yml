@@ -181,6 +181,23 @@ jobs:
                 const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'ja-JP',baseURL:origin});
                 const page=await context.newPage();
                 await page.goto(origin,{waitUntil:'domcontentloaded'});
+                const copy = page.locator('#company .partnership-copy');
+                const intro = copy.locator('p').first();
+                assert.equal(await intro.innerText(),"私たちは医療機関だけでなく、医療・介護に携わる人々の成長と挑戦を支援しています。");
+                const audience = copy.locator('ul li');
+                assert.deepEqual(await audience.allTextContents(),["日本人、外国人医療従事者（医師、歯科医師、看護師、歯科衛生士など）","医療、介護業界で通訳を目指す方（医療、介護現場のコミュニケーションをスムーズに）","国際医療に関心のある方（現在のキャリアや専門性に合わせた支援、情報発信）","これから医療業界を目指す方（国籍を越え、日本の医療業界への支援、情報発信）"]);
+                assert.equal(await copy.locator('ul').evaluate(el => getComputedStyle(el).listStyleType.includes('●')),true);
+                assert.deepEqual((await copy.locator('p').last().innerText()).split('\n'),["医療現場の最新情報、国際医療の取り組み、キャリア情報などを発信しています。","ぜひ私たちのコミュニティにご参加ください。"]);
+                assert.equal(await copy.locator('h3').count(),0);
+                const fits = await copy.evaluate(el => {
+                  const section = el.closest('section').getBoundingClientRect();
+                  return [...el.children].every(child => {
+                    const r = child.getBoundingClientRect();
+                    return r.width > 0 && r.left >= 0 && r.right <= document.documentElement.clientWidth + 1 && r.bottom <= section.bottom + 1;
+                  });
+                });
+                assert.ok(fits,'Community text and company link fit within their section');
+                console.log(width+'px: community copy, four black bullets, closing line break, and layout passed.');
                 await verifyPartnerLoop(page, width, mobile);
                 const clinic = ['医療機関の方', 'contact.html'];
                 const worker = ['医療従事者の方', 'contact-dr.html'];

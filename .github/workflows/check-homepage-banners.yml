@@ -227,6 +227,43 @@ jobs:
               console.log('Footer verified '+path+' white logo ink '+ink.join(',')+' at seven widths');
             }
             await footerPage.close();
+            const reasonPage = await browser.newPage();
+            await reasonPage.route('**/*', route => {
+              const request = route.request();
+              const needed = ['document','stylesheet'].includes(request.resourceType()) || /\/images\/(ic\.png|reason-(hexagon|pattern)\.svg)$/.test(request.url());
+              return needed && request.url().startsWith(origin) ? route.continue() : route.abort();
+            });
+            await reasonPage.goto(origin+'#reasons', {waitUntil:'load'});
+            const section = reasonPage.locator('#reasons.home-reasons');
+            assert.equal(await section.count(),1);
+            assert.equal((await section.textContent()).replace(/\s/g,''),"メディサーブが選ばれる理由Reason01厳格な選考と教育表面的な条件だけでなく、現場に適応できる人間性と定着意欲を見極めた選考を行います。Reason02日本での生活を支える伴走体制来日時の各種手続きや住居確保、生活面のケアまでトータルでフォローします。Reason03入職後も安心の継続フォロー採用で終わらせず、現場でのコミュニケーションや定着まで定期的にサポートします。Reason04国際医療の「総合コーディネート力」外国人患者の受入れから医療ビザ・国際連携まで、医療の国際化に必要な機能をワンストップで提供できる専門知見で支援が可能です。");
+            await section.locator('h2 img').evaluate(el=>el.decode());
+            await section.evaluate(async root=>{
+              const backgrounds = [getComputedStyle(root,'::before'),getComputedStyle(root.querySelector('.reason-number'))];
+              for (const style of backgrounds) {
+                const img = new Image();
+                img.src = style.backgroundImage.split('"')[1];
+                await img.decode();
+              }
+            });
+            for (const width of [1440,1041,981,821,820,768,390,360,320]) {
+              await reasonPage.setViewportSize({width,height:900});
+              const metrics=await section.evaluate(el=>{
+                const box=el.getBoundingClientRect(), head=el.querySelector('h2').getBoundingClientRect();
+                const articles=Array.from(el.querySelectorAll('article'));
+                const rows=articles.map(row=>{
+                  const badge=row.querySelector('.reason-number').getBoundingClientRect();
+                  const title=row.querySelector('h3').getBoundingClientRect();
+                  const text=row.querySelector('p').getBoundingClientRect();
+                  return {badge:badge.width,gap:title.x-badge.right,top:row.getBoundingClientRect().top,bottom:text.bottom};
+                });
+                return {rows, beside:head.right<=articles[0].getBoundingClientRect().left+1, above:head.bottom<=rows[0].top+1, fits:rows[3].bottom<=box.bottom+1 && [el,...el.querySelectorAll('*')].every(n=>!n.clientWidth||n.scrollWidth<=n.clientWidth+2)};
+              });
+              assert.ok(metrics.fits && metrics.rows.length===4 && (width>820?metrics.beside:metrics.above),JSON.stringify(metrics));
+              assert.ok(metrics.rows.every((row,i)=> row.badge===(width>820?100:64) && row.gap>=12 && (!i || row.top>=metrics.rows[i-1].bottom)));
+              console.log('Reasons C verified at '+width+'px, original copy and all four hexagons.');
+            }
+            await reasonPage.close();
               for (const [width,height,mobile] of [[1440,900,false],[390,844,true]]) {
                 const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'ja-JP',baseURL:origin});
                 const page=await context.newPage();

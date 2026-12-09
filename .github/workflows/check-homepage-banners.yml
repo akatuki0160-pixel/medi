@@ -264,6 +264,43 @@ jobs:
               console.log('Reasons C verified at '+width+'px, original copy and all four hexagons.');
             }
             await reasonPage.close();
+            for (const width of [1440,390]) {
+              const mobile = width===390;
+              const services = await browser.newPage({viewport:{width,height:900},isMobile:mobile,hasTouch:mobile,locale:'ja-JP'});
+              await services.route('**/*', route => {
+                const req = route.request();
+                const needed = ['document','stylesheet'].includes(req.resourceType()) || /\/(ser1\.png|partner-care\.jpg|ser3\.png)$/.test(req.url());
+                return needed && req.url().startsWith(origin) ? route.continue() : route.abort();
+              });
+              const titles = ["外国人医療人材","外国人介護人材","国際化支援"];
+              const photos = ["images/ser1.png","assets/partner-care.jpg","images/ser3.png"];
+              for (let i=0; i<3; i++) {
+                await services.goto(origin+'#cases',{waitUntil:'load'});
+                const block=services.locator('#cases.services');
+                assert.equal(await block.locator('h2').innerText(),'事業内容');
+                const cards=block.locator('a');
+                assert.equal(await cards.count(),3);
+                const target='ser'+(i+1)+'.html';
+                const link=cards.nth(i);
+                assert.equal(await link.getAttribute('href'),target);
+                assert.equal((await link.textContent()).trim(),titles[i]);
+                assert.equal(await link.locator('img').getAttribute('src'),photos[i]);
+                await link.evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center'}));
+                await link.locator('img').evaluate(img=>img.decode());
+                const layout=await cards.evaluateAll(els=>els.map(a=>{
+                  const r=a.getBoundingClientRect(), arch=a.querySelector('.service-arch'), photo=arch.getBoundingClientRect(), name=a.querySelector('.service-name').getBoundingClientRect();
+                  return {x:r.x,y:r.y,right:r.right,fits:a.scrollWidth<=a.clientWidth+1,radius:getComputedStyle(arch).borderTopLeftRadius,stacked:name.top>=photo.bottom-1,side:name.left>=photo.right-1};
+                }));
+                assert.ok(layout.every((m,j)=>m.fits && m.x>=0 && m.right<=width+1 && m.radius.startsWith('50%') && (mobile?m.side:m.stacked) && (!j || (mobile?m.y>layout[j-1].y:m.x>layout[j-1].x))),JSON.stringify(layout));
+                const dest=services.waitForResponse(r=>r.request().isNavigationRequest() && r.url()===origin+target);
+                const hit = link.locator(['.service-arch','.service-name','.service-arrow'][i]);
+                if(mobile)await hit.tap();else await hit.click();
+                assert.equal((await dest).status(),200);
+                await services.waitForURL(origin+target,{waitUntil:'domcontentloaded'});
+                console.log('Services A '+width+'px '+titles[i]+' opened '+target);
+              }
+              await services.close();
+            }
               for (const [width,height,mobile] of [[1440,900,false],[390,844,true]]) {
                 const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'ja-JP',baseURL:origin});
                 const page=await context.newPage();

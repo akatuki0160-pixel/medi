@@ -111,6 +111,14 @@ jobs:
             const expected = ['top_kv.png', 'hero-team.webp', 'hero-care.webp', 'hero-hands.webp'].map(name => 'images/' + name);
             assert.deepEqual(await images.evaluateAll(items => items.map(img => img.getAttribute('src'))), expected);
             await images.evaluateAll(items => Promise.all(items.map(img => img.decode())));
+            const tones = await images.evaluateAll(items => items.map(img => {
+              const overlay = getComputedStyle(img.parentElement, '::after');
+              return [getComputedStyle(img).filter, overlay.backgroundImage, overlay.backgroundColor];
+            }));
+            console.log(width + 'px: hero ' + JSON.stringify(tones));
+            assert.match(tones[0][0], /contrast\(2\)/);
+            assert.match(tones[1][0], /contrast\(1\.6\)/);
+            for (const tone of tones.slice(2)) assert.ok(mobile ? tone[2].includes('0.54') : tone[1].includes('0.62'));
             if (mobile) {
               const menu = page.locator('.menu-toggle');
               await menu.tap();

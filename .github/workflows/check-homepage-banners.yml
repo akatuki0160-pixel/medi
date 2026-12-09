@@ -187,11 +187,33 @@ jobs:
             const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
             try {
             const footerPage = await browser.newPage();
-            await footerPage.route('**/*', route => ['document','stylesheet','font'].includes(route.request().resourceType()) && route.request().url().startsWith(origin) ? route.continue() : route.abort());
+            await footerPage.route('**/*', route => (['document','stylesheet','font'].includes(route.request().resourceType()) || route.request().url().endsWith('/images/logo-white.svg')) && route.request().url().startsWith(origin) ? route.continue() : route.abort());
             for (const path of ['index.html','company.html','service.html','ser1.html','ser2.html','ser3.html','contact.html','contact-dr.html','contact-general.html','privacy.html']) {
               await footerPage.goto(origin + path, {waitUntil:'domcontentloaded'});
-              for (const width of [1440,981,768,390,320]) {
+              const mark=footerPage.locator('.footer-brand img');
+              assert.equal(await mark.getAttribute('src'),'images/logo-white.svg');
+              const ink=await mark.evaluate(async img=>{
+                await img.decode();
+                const canvas=document.createElement('canvas');
+                canvas.width=2297;canvas.height=244;
+                const ctx=canvas.getContext('2d');
+                ctx.drawImage(img,0,0,2297,244);
+                const pixels=ctx.getImageData(0,0,2297,244).data;
+                const parts=[0,0,0];
+                for(let i=0;i<pixels.length;i+=4) {
+                  if(pixels[i+3]<200)continue;
+                  if(Math.min(pixels[i],pixels[i+1],pixels[i+2])<250)throw Error('Non-white logo pixel');
+                  const x=(i/4)%2297;
+                  parts[x<300?0:x<1150?1:2]++;
+                }
+                return parts;
+              });
+              assert.ok(ink.every(n=>n>1000) && ink.reduce((a,b)=>a+b)<280000,JSON.stringify(ink));
+              for (const width of [1440,1148,981,980,768,390,320]) {
                 await footerPage.setViewportSize({width,height:900});
+                const box=await mark.boundingBox(), nav=await footerPage.locator('footer nav').boundingBox();
+                assert.ok(box.width>=210 && box.x>=0 && box.x+box.width<=width && Math.abs(box.width/box.height-229.7/24.4)<0.05,JSON.stringify(box));
+                assert.ok(width>980 ? nav.x-box.x-box.width>=31 : nav.y-box.y-box.height>=21,JSON.stringify([box,nav]));
                 const cells = await footerPage.locator('footer nav a').evaluateAll(links => links.map(a => {
                   const {x,y,right}=a.getBoundingClientRect();
                   const range=document.createRange();range.selectNodeContents(a);
@@ -202,7 +224,7 @@ jobs:
                 assert.equal(new Set(cells.map(c=>c.y)).size,10/cols,path+' '+width);
                 assert.ok(cells.every((c,i)=>c.x>=0 && c.right<=width && c.lines===1 && c.size>=(cols===5?16:14) && (i%cols===0 || c.x>cells[i-1].right)),path+' '+width+JSON.stringify(cells));
               }
-              console.log('Footer verified '+path);
+              console.log('Footer verified '+path+' white logo ink '+ink.join(',')+' at seven widths');
             }
             await footerPage.close();
               for (const [width,height,mobile] of [[1440,900,false],[390,844,true]]) {

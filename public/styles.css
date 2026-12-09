@@ -370,7 +370,17 @@ img.tate{
 .footer-main{height:140px;background:var(--navy)}
 .footer-inner{height:100%;display:flex;align-items:center;justify-content:space-between}
 .footer-brand{display:flex;align-items:center;gap:17px}.footer-brand img{width:61px;height:49px;object-fit:contain;filter:brightness(0) invert(1)}.footer-brand strong{font-family:Arial,sans-serif;font-size:16px;letter-spacing:.05em;font-weight:500}
-.footer-inner nav{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px 15px}.footer-inner nav a{font-size:13px;font-weight:700}
+.footer-inner nav {
+  display:grid;
+  width:min(100%, 840px);
+  grid-template-columns:repeat(5, max-content);
+  justify-content:space-between;
+  align-items:center;
+  gap:16px 12px;
+}
+.footer-inner nav a { font-size:16px; font-weight:700; line-height:1.6; justify-self:center; }
+.footer-inner nav a:nth-child(5n+1) { justify-self:start; }
+.footer-inner nav a:nth-child(5n) { justify-self:end; }
 .copyright{height:90px;background:#164d75;display:flex;align-items:flex-start;justify-content:center;font-family:Arial,sans-serif;font-size:12px;letter-spacing:.12em}
 img.foot {
     width: 200%;
@@ -708,7 +718,7 @@ p.yoko{display: none;}
   .global-support{padding-bottom:70px}.global-support-content{padding-top:70px}.support-links{width:100%}
   .flow{padding:70px 0}.flow-grid{grid-template-columns:1fr 1fr}.flow-grid::before{display:none}.flow-note{width:100%}
   .contact{min-height:380px}.contact-mark{width:90px}.contact h2{font-size:25px}
-  .footer-main{height:auto;padding:30px 0}.footer-inner{flex-direction:column;gap:22px}.footer-inner nav{flex-wrap:wrap;justify-content:center;gap:14px 24px}.site-footer{height:auto}
+  .footer-main{height:auto;padding:30px 0}.footer-inner{flex-direction:column;gap:22px}.site-footer{height:auto}
   .experience-row{height: auto;
       display: flex;
       grid-template-columns: 804px 1fr;
@@ -863,4 +873,18 @@ img.kaigoimgspnone{display: none;}
   .table{overflow-x: scroll;width: max-content;}
   p.yoko{display: block;}
   .table th, .table td {width: 300px;}
+}
+
+@media (max-width: 760px) {
+  .footer-inner nav {
+    width:min(100%, 420px);
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:6px 8px;
+  }
+  .footer-inner nav a:nth-child(n) {
+    justify-self:start;
+    padding-block:8px;
+    font-size:clamp(14px, 4vw, 16px);
+    letter-spacing:0;
+  }
 }

@@ -135,6 +135,40 @@ img.tate{
   font-weight: normal;
 }
 .fix_cont--phone { background: #d99e19; }
+.fix_cont--desktop {
+  font-family: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  appearance: none;
+}
+.phone-dialog {
+  width: min(420px, 92vw);
+  border: 0;
+  border-radius: 14px;
+  padding: 0;
+  color: var(--navy);
+  text-align: center;
+  box-shadow: 0 14px 48px #123f6633;
+}
+.phone-dialog::backdrop { background: rgba(10, 35, 57, .5); }
+.phone-dialog form { padding: 36px 24px 28px; }
+.phone-dialog h2 { font-size: 18px; margin: 0; }
+.phone-dialog p {
+  margin: 12px 0 24px;
+  font: 700 36px/1.3 Arial, sans-serif;
+  letter-spacing: .035em;
+  user-select: all;
+}
+.phone-dialog button {
+  background: var(--navy);
+  color: #fff;
+  border: 0;
+  border-radius: 24px;
+  padding: 10px 46px;
+  font: inherit;
+  cursor: pointer;
+}
+.phone-dialog button:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
 .fix_cont--mobile { display: none; }
 .fix_cont-icon { display: none; }
 

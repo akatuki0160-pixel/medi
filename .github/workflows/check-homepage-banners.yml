@@ -272,7 +272,7 @@ jobs:
                 const lineUrl = 'https://lin.ee/tX2fNY0';
                 const fixedLinks = mobile
                   ? [clinic, worker, telephone, ['公式LINE', lineUrl]]
-                  : [clinic, worker, ['電話', lineUrl]];
+                  : [clinic, worker, ['電話', null]];
                 const siteTitle = '6C医療人材｜メディサーブ株式会社';
                 const pages = ['index.html','company.html','service.html','ser1.html','ser2.html','ser3.html','contact.html','contact-dr.html','contact-general.html','privacy.html'];
                 let sharedHome;
@@ -384,7 +384,7 @@ jobs:
                     assert.equal(await link.getAttribute('href'),'contact-general.html', path+' '+selector);
                   }
                   const fixed = page.locator('.fix_bn');
-                  const links = fixed.getByRole('link');
+                  const links = fixed.locator('.fix_cont:visible');
                   assert.equal(await links.count(), fixedLinks.length);
                   const layout = await links.evaluateAll(items => items.map(a => {
                     const r = a.getBoundingClientRect();
@@ -394,7 +394,33 @@ jobs:
                   }));
                   assert.deepEqual(layout.map(a => [a.label,a.href]), fixedLinks, path);
                   if (mobile) await verifySquareButtons(page, width, path);
-                  else assert.equal(await fixed.locator('.fix_cont-icon:visible').count(), 0, path);
+                  else {
+                    assert.equal(await fixed.locator('.fix_cont-icon:visible').count(), 0, path);
+                    const trigger = fixed.getByRole('button',{name:'電話',exact:true});
+                    const popup = page.getByRole('dialog',{name:'お電話でのお問い合わせ'});
+                    const url = page.url();
+                    await trigger.click();
+                    await popup.waitFor({state:'visible',timeout:4000});
+                    assert.equal(await popup.locator('#phone-number').innerText(),telephone[1].slice(4),path);
+                    await popup.getByRole('button',{name:'閉じる'}).click();
+                    assert.ok(await popup.isHidden());
+                    if(path==='index.html') {
+                      await trigger.click();
+                      await page.keyboard.press('Escape');
+                      await popup.waitFor({state:'hidden'});
+                      await trigger.click();
+                      await page.mouse.click(10,10);
+                      await popup.waitFor({state:'hidden'});
+                      await trigger.click();
+                      await page.setViewportSize({width:980,height});
+                      await popup.waitFor({state:'hidden'});
+                      assert.ok(await fixed.locator('a[href^="tel:"]').isVisible());
+                      await page.setViewportSize({width,height});
+                      await trigger.waitFor({state:'visible'});
+                    }
+                    assert.equal(page.url(),url);
+                    console.log('Phone popup verified '+path);
+                  }
                   for (const [i,a] of layout.entries()) {
                     assert.ok(a.hit && Math.abs(a.bottom - a.viewport) < 2, path);
                     if (i) assert.ok(layout[i-1].x < a.x, path);
@@ -463,13 +489,15 @@ jobs:
                   await page.getByRole('heading',{level:1,name:names[target],exact:true}).waitFor({state:'visible'});
                   assert.equal(await page.title(),siteTitle);
                 }
-                const lineLink = page.locator('.fix_bn').getByRole('link',{name:mobile?'公式LINE':'電話（公式LINEを開く）',exact:true});
-                const outgoing = page.waitForRequest(r => r.isNavigationRequest() && r.url() === lineUrl);
-                if (mobile) await lineLink.tap({noWaitAfter:true}); else await lineLink.click({noWaitAfter:true});
-                await outgoing;
-                const lineResponse = await context.request.get(lineUrl,{maxRedirects:0});
-                assert.ok(lineResponse.status() >= 200 && lineResponse.status() < 400, 'LINE short link response '+lineResponse.status());
-                console.log(width+'px: fixed banner order and correct destinations on all 10 pages; both forms opened. LINE link activated ('+lineResponse.status()+'); '+(mobile?'tap-to-call and visible LINE icon verified.':'desktop phone button opened LINE.'));
+                if (mobile) {
+                  const lineLink = page.locator('.fix_bn').getByRole('link',{name:'公式LINE',exact:true});
+                  const outgoing = page.waitForRequest(r => r.isNavigationRequest() && r.url() === lineUrl);
+                  await lineLink.tap({noWaitAfter:true});
+                  await outgoing;
+                  const lineResponse = await context.request.get(lineUrl,{maxRedirects:0});
+                  assert.ok(lineResponse.status() >= 200 && lineResponse.status() < 400);
+                  console.log('Mobile phone and LINE verified across all 10 pages.');
+                }
                 for (const [index,[file,target]] of [['btn_y.png','contact.html'],['btn_b.png','contact-dr.html']].entries()) {
                   const home=await page.goto(origin,{waitUntil:'domcontentloaded'});
                   assert.equal(home.status(),200);

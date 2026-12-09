@@ -433,14 +433,120 @@ img.tate{
 .reason-row p{position:relative;z-index:2;margin:0 33px 0 -94px;font-size:15.8px;line-height:1.5;font-weight:500}
 
 /* Services */
-.services{height:690px;padding-top:88px;position:relative;overflow:hidden;background-image:linear-gradient(rgba(255,255,255,.72),rgba(255,255,255,.75)),url('assets/services-hospital.jpg');background-size:cover;background-position:center}
-.service-grid{display:flex;justify-content:center;gap:68px;margin-top:49px}
-.service-card{width:300px;height:292px;color:#fff;border:7px solid rgba(255,255,255,.92);outline:2px solid currentColor;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:48px;box-shadow:0 4px 14px rgba(0,0,0,.12);overflow:hidden}
-.service-card::before{content:"";position:absolute;inset:0;background:currentColor;opacity:.93}
-.service-card--navy{color:#0d4c78}.service-card--orange{color:#df9a6d}.service-card--sky{color:#4ba3db}
-.service-card svg{width:90px;height:90px;color:#fff;position:absolute;z-index:1;top:42px}
-.service-card strong{position:relative;z-index:2;color:#fff;font-size:24px;font-weight:500;letter-spacing:.04em}
-.service-card span{position:absolute;z-index:2;right:25px;bottom:47px;width:31px;height:31px;background:#fff;color:#333;border-radius:50%;display:grid;place-items:center;font-size:28px;line-height:1;padding-bottom:4px}
+.services {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 650px;
+  padding: 70px 0 86px;
+  background: linear-gradient(to bottom, #fff 66%, #f1f8fc 66%);
+  color: #103e63;
+}
+.services h2 {
+  margin: 0 0 52px;
+  padding-left: .1em;
+  font-size: clamp(28px, 2.9vw, 38px);
+  line-height: 1.45;
+  text-align: center;
+  letter-spacing: .1em;
+}
+.services h2::after {
+  content: "";
+  display: block;
+  width: 90px;
+  height: 3px;
+  background: currentColor;
+  margin: 18px auto 0;
+  border-radius: 3px;
+}
+.service-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5.3%;
+  width: min(86%, 1080px);
+  margin-inline: auto;
+}
+.service-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  outline-offset: 5px;
+}
+.service-card--medical { --arrow: #1a5b89; --focus-x: 88%; }
+.service-card--care { --arrow: #bf7a40; --focus-x: 70%; }
+.service-card--international { --arrow: #3189b9; --focus-x: 4%; }
+.service-arch {
+  width: 100%;
+  aspect-ratio: 1 / 1.035;
+  overflow: hidden;
+  border-radius: 50% 50% 0 0 / 48.3% 48.3% 0 0;
+  background: #e8f1f9;
+}
+.service-arch img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--focus-x) center;
+}
+.service-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  font-size: clamp(18px, 1.78vw, 23px);
+  font-weight: 700;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+.service-arrow {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  background: var(--arrow);
+  color: white;
+}
+.service-arrow svg { width: 53%; height: 53%; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .service-arch img { transition: transform .7s ease; }
+  .service-arrow { transition: transform .28s ease; }
+  .service-card:is(:hover, :focus-visible) img { transform: scale(1.055); }
+  .service-card:is(:hover, :focus-visible) .service-arrow { transform: translateX(4px); }
+}
+@media (max-width: 980px) {
+  .service-name { gap: 10px; font-size: 17px; }
+  .service-arrow { width: 30px; }
+}
+@media (max-width: 760px) {
+  .services {
+    padding: 42px 0 52px;
+    min-height: 0;
+    background: linear-gradient(135deg, #fff 35%, #f3f9fc);
+  }
+  .services h2 { font-size: 25px; margin-bottom: 32px; }
+  .services h2::after { width: 62px; margin-top: 12px; height: 2px; }
+  .service-grid { width: min(89%, 430px); grid-template-columns: 1fr; gap: 0; }
+  .service-card {
+    display: grid;
+    grid-template-columns: 33% 1fr;
+    gap: 5%;
+    padding: 20px 0;
+    border-bottom: 1px solid #d4e6ef;
+  }
+  .service-card:first-child { padding-top: 0; }
+  .service-card:last-child { padding-bottom: 0; border-bottom: 0; }
+  .service-arch { aspect-ratio: .91; border-radius: 50% 50% 0 0 / 45.5% 45.5% 0 0; }
+  .service-name {
+    justify-content: space-between;
+    gap: 5px;
+    font-size: clamp(14px, 4.5vw, 20px);
+    letter-spacing: .025em;
+  }
+  .service-arrow { width: clamp(25px, 8.2vw, 34px); }
+}
 
 /* Experience */
 .experience{height:1420px;padding-top:107px;background:#fff}
@@ -875,11 +981,10 @@ p.yoko{display: none;}
 }
 @media (max-width:980px){
   .header-actions{display:none}.brand{margin-left:20px}.global-nav{height:auto}.nav-inner{justify-content:center;flex-wrap:wrap;padding:8px 0}.nav-inner a{font-size:14px;height:28px}
-  .hero,.partnership,.reasons,.services,.experience,.partners,.global-support,.flow,.contact{height:auto;min-height:0}
+  .hero,.partnership,.reasons,.experience,.partners,.global-support,.flow,.contact{height:auto;min-height:0}
   .hero{padding:55px 0 65px}.hero-inner{padding-top:0}.hero h1{font-size:25px}.hero-labels span{min-width:0;width:190px;font-size:16px}.hero-lead br{display:none}.cta-pair{flex-direction:column;align-items:center}.primary-cta{width:min(420px,100%)}
   .partnership{padding:70px 0 100px}.partnership-grid{align-items: center;justify-items: center;grid-template-columns:1fr;gap:70px}.values-wheel{width:470px;max-width:100%;margin:auto}.partnership-copy{text-align:left}
   .reasons{padding:60px 0}.reason-row{height:auto;min-height:104px;margin-left:0;display:block;padding-bottom:16px}.reason-row::before{display:none}.reason-label{transform:none;width:100%;height:60px}.reason-row p{margin:18px 22px 0}
-  .services{padding:75px 0}.service-grid{flex-direction:column;align-items:center}
   .experience{padding:80px 0}.experience-row{height:auto;grid-template-columns:1fr;gap:0}.experience-photo{width:100%;height:auto}.experience-copy{padding:45px 35px}.experience-mark,.experience-mark2{display:none}
   .partners{padding:70px 0 80px}.partner-gallery{--partner-width:calc(50vw - 9px)}.partner-grid{grid-template-columns:1fr 1fr}.partner-card--high{margin-top:0}.partner-card--high figcaption{order:0}
   .global-support{padding-bottom:70px}.global-support-content{padding-top:70px}.support-links{width:100%}

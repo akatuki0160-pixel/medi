@@ -186,6 +186,25 @@ jobs:
             const origin='https://medi.test-page.tokyo/';
             const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
             try {
+            const footerPage = await browser.newPage();
+            await footerPage.route('**/*', route => ['document','stylesheet','font'].includes(route.request().resourceType()) && route.request().url().startsWith(origin) ? route.continue() : route.abort());
+            for (const path of ['index.html','company.html','service.html','ser1.html','ser2.html','ser3.html','contact.html','contact-dr.html','contact-general.html','privacy.html']) {
+              await footerPage.goto(origin + path, {waitUntil:'domcontentloaded'});
+              for (const width of [1440,981,768,390,320]) {
+                await footerPage.setViewportSize({width,height:900});
+                const cells = await footerPage.locator('footer nav a').evaluateAll(links => links.map(a => {
+                  const {x,y,right}=a.getBoundingClientRect();
+                  const range=document.createRange();range.selectNodeContents(a);
+                  return {x,y,right,size:parseFloat(getComputedStyle(a).fontSize),lines:range.getClientRects().length};
+                }));
+                assert.equal(cells.length,10);
+                const cols=width>760?5:2;
+                assert.equal(new Set(cells.map(c=>c.y)).size,10/cols,path+' '+width);
+                assert.ok(cells.every((c,i)=>c.x>=0 && c.right<=width && c.lines===1 && c.size>=(cols===5?16:14) && (i%cols===0 || c.x>cells[i-1].right)),path+' '+width+JSON.stringify(cells));
+              }
+              console.log('Footer verified '+path);
+            }
+            await footerPage.close();
               for (const [width,height,mobile] of [[1440,900,false],[390,844,true]]) {
                 const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'ja-JP',baseURL:origin});
                 const page=await context.newPage();

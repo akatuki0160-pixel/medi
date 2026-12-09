@@ -283,6 +283,140 @@ img.tate{
 .wave--partnership-blue{width:1420px;height:420px;border-width:13px;border-color:#6db8e6 transparent transparent transparent;right:-370px;top:130px;transform:rotate(15deg);opacity:.08}
 .wave--partnership-gold{width:1460px;height:390px;border-width:12px;border-color:#dfaf80 transparent transparent transparent;left:-650px;top:245px;transform:rotate(-12deg);opacity:.09}
 
+/* Homepage — メディサーブが選ばれる理由 */
+.home-reasons {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: 740px;
+  padding: 64px 0;
+  color: #133f64;
+  background: linear-gradient(105deg, #ecf7fd, #f7fbfe 40%, #fff 93%);
+}
+.home-reasons::before,
+.home-reasons::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("images/reason-pattern.svg") left bottom / 350px auto no-repeat;
+  opacity: .8;
+}
+.home-reasons::after {
+  transform: rotate(180deg);
+  background-size: 230px auto;
+  opacity: .46;
+}
+.home-reasons-inner {
+  width: min(1100px, 88%);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: 32% 68%;
+  align-items: center;
+}
+.home-reasons h2 {
+  margin: 0;
+  font-size: clamp(28px, 2.6vw, 36px);
+  letter-spacing: .045em;
+  line-height: 1.62;
+}
+.home-reasons h2 img { width: 74px; margin-bottom: 16px; }
+.home-reasons h2 span { display: block; }
+.home-reasons article {
+  --badge: 100px;
+  display: grid;
+  grid-template-columns: var(--badge) minmax(0, 1fr);
+  align-items: center;
+  gap: 32px;
+  padding: 20px 0;
+  position: relative;
+}
+.home-reasons article:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: calc(var(--badge) / 2);
+  height: 100%;
+  border-left: 1px dashed #95bfdc;
+}
+.reason-number {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  aspect-ratio: 108 / 96;
+  width: 100%;
+  padding-top: 4px;
+  background: url("images/reason-hexagon.svg") center / contain no-repeat;
+  font: 11px/1.25 Arial, sans-serif;
+  letter-spacing: .06em;
+  color: #287bb4;
+}
+.reason-number b {
+  color: #133f64;
+  font-size: 31px;
+  letter-spacing: .01em;
+  line-height: 1.12;
+}
+.home-reasons h3 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.5;
+  letter-spacing: .035em;
+}
+.home-reasons p {
+  margin: 6px 0 0;
+  color: #334b5d;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: .028em;
+  line-height: 1.9;
+  line-break: strict;
+  text-wrap: balance;
+}
+@media (max-width: 1040px) {
+  .home-reasons-inner { grid-template-columns: 29% 71%; }
+  .home-reasons h2 { font-size: 24px; }
+  .home-reasons article { gap: 18px; }
+  .home-reasons h3 { font-size: 18px; }
+  .home-reasons br { display: none; }
+}
+@media (max-width: 820px) {
+  .home-reasons { min-height: 0; padding: 38px 0; }
+  .home-reasons::before { background-size: 175px auto; opacity: .4; }
+  .home-reasons::after { display: none; }
+  .home-reasons-inner { display: block; width: 89%; }
+  .home-reasons h2 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-bottom: 26px;
+    font-size: clamp(16px, 5.2vw, 24px);
+    line-height: 1.55;
+    letter-spacing: .012em;
+  }
+  .home-reasons h2 img { width: min(9vw, 46px); margin: -5px 0 0; }
+  .home-reasons h2 span { display: inline; }
+  .home-reasons article { --badge: 64px; align-items: start; gap: 13px; padding: 16px 0; }
+  .home-reasons article:not(:last-child)::before { top: 46px; }
+  .reason-number { font-size: 8px; }
+  .reason-number b { font-size: 21px; }
+  .home-reasons h3 {
+    font-size: clamp(16px, 4.5vw, 20px);
+    line-height: 1.55;
+    letter-spacing: .01em;
+  }
+  .home-reasons h3 { word-break: keep-all; overflow-wrap: anywhere; }
+  .home-reasons h3 span { display: block; margin-left: -.45em; }
+  .home-reasons p { font-size: 14px; line-height: 1.85; letter-spacing: .022em; text-wrap: pretty; }
+}
+@media (max-width: 357px) {
+  .home-reasons h3 span { font-size: clamp(13px, 4.2vw, 15px); }
+}
+
 /* Reasons */
 .reasons{height:660px;padding-top:28px;background:#fff}
 .reason-heading{display:flex;align-items:center;gap:3px;margin:0 0 52px;color:var(--ink);font-size:31px;font-weight:700}

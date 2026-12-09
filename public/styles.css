@@ -182,12 +182,16 @@ img.tate{
   object-fit: cover;
   object-position: center 48%;
 }
+/* The first two photos already have a white wash. Keep highlights white. */
+.hero-slide--corridor img { filter: brightness(.75) contrast(2); }
+.hero-slide--team img { filter: brightness(.8125) contrast(1.6); }
+.hero--home .hero-inner { text-shadow: 0 0 6px #fff, 0 1px 3px #fff; }
 .hero-slide--tinted::after {
   content: "";
-  background: linear-gradient(100deg, rgba(245, 251, 255, .4), rgba(245, 251, 255, .76) 55%, rgba(245, 251, 255, .88));
+  background: linear-gradient(100deg, rgba(245, 251, 255, .18), rgba(245, 251, 255, .5) 55%, rgba(245, 251, 255, .62));
 }
 @media (max-width: 620px) {
-  .hero-slide--tinted::after { background: rgba(245, 251, 255, .76); }
+  .hero-slide--tinted::after { background: rgba(245, 251, 255, .54); }
 }
 
 .hero--home .hero-inner { padding-top: 0; text-align: right; }

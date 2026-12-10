@@ -548,7 +548,155 @@ img.tate{
   .service-arrow { width: clamp(25px, 8.2vw, 34px); }
 }
 
-/* Experience */
+/* Home — field experience */
+.home-experience {
+  padding: 72px 0 88px;
+  color: var(--ink);
+  background: linear-gradient(112deg, #edf7fc, #f8fcff 42%, #fff 80%);
+}
+.home-experience h2 {
+  scroll-margin-top: 40px;
+  margin: 0 0 44px;
+  font-size: clamp(26px, 2.78vw, 36px);
+  text-align: center;
+  line-height: 1.6;
+  letter-spacing: .045em;
+  word-break: keep-all;
+}
+.home-experience h2::after {
+  content: "";
+  display: block;
+  width: 90px;
+  height: 3px;
+  margin: 17px auto 0;
+  border-radius: 4px;
+  background: currentColor;
+}
+.experience-layout {
+  display: grid;
+  grid-template-columns: 40% 54%;
+  gap: 6%;
+  align-items: center;
+  width: min(89%, 1150px);
+  margin-inline: auto;
+}
+.experience-collage {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: .72;
+  width: 100%;
+}
+.experience-collage::before,
+.experience-collage::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 3% 8% 1% 5%;
+  border: 1px solid #9ccde6;
+  border-radius: 50%;
+  transform: rotate(24deg);
+}
+.experience-collage::after {
+  inset: 18% 4% 16% 2%;
+  transform: rotate(-30deg);
+  border-color: #d4e7f3;
+}
+.experience-collage img {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 0 0 7px #f3fafe;
+  object-fit: cover;
+}
+.collage-team { top: 1%; left: 2%; width: 68%; object-position: 42% center; }
+.collage-interview { top: 33%; right: 0; width: 44%; }
+.experience-collage .collage-staff {
+  bottom: 1%;
+  left: 4%;
+  width: 78%;
+  aspect-ratio: 1.4;
+  object-position: center top;
+  border-radius: 46% 35% 50% 49% / 38% 40% 57% 60%;
+}
+.collage-dot {
+  position: absolute;
+  left: 8.5%;
+  top: 59%;
+  width: 3.5%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #82bce1;
+}
+.collage-dot--gold { left: 84%; top: 12%; background: #deb184; }
+.experience-points article { padding: 30px 0; }
+.experience-points article + article { border-top: 1px solid #c8deeb; }
+.experience-points h3 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  font-size: clamp(18px, 1.7vw, 23px);
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.experience-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  aspect-ratio: 1;
+  border: 1px solid #c3dfef;
+  border-radius: 50%;
+  background: #fff;
+  color: #2e79aa;
+}
+.experience-icon svg { width: 66%; height: auto; }
+.experience-points p {
+  margin: 13px 0 0;
+  color: #2f4557;
+  font-size: clamp(15px, 1.25vw, 16px);
+  font-weight: 400;
+  line-height: 1.98;
+  letter-spacing: .027em;
+  line-break: strict;
+  text-wrap: pretty;
+}
+@media (max-width: 1050px) {
+  .experience-layout { grid-template-columns: 36% 60%; gap: 4%; }
+  .experience-points h3 { font-size: 19px; }
+}
+@media (max-width: 820px) {
+  .home-experience { padding: 42px 0 48px; }
+  .home-experience h2 {
+    font-size: clamp(16px, 5.2vw, 26px);
+    line-height: 1.55;
+    letter-spacing: .015em;
+    margin-bottom: 34px;
+  }
+  .home-experience h2::after { width: 60px; height: 2px; margin-top: 14px; }
+  .experience-layout { display: block; width: min(88%, 480px); }
+  .experience-collage { width: 97%; aspect-ratio: 1.22; margin: 0 auto 14px; }
+  .experience-collage img { box-shadow: 0 0 0 4px #f4faff; }
+  .collage-team { width: 51%; left: 1%; top: 0; }
+  .collage-interview { width: 32%; right: 7%; top: 1%; }
+  .experience-collage .collage-staff { width: 62%; left: auto; right: 2%; bottom: 0; }
+  .collage-dot { left: -3%; top: 70%; width: 3.2%; }
+  .collage-dot--gold { left: 55%; top: 3%; width: 2.55%; }
+  .experience-points article { padding: 22px 0; }
+  .experience-points article:last-child { padding-bottom: 0; }
+  .experience-icon { width: 42px; }
+  .experience-points h3 {
+    gap: 12px;
+    min-height: 48px;
+    font-size: clamp(17px, 4.7vw, 21px);
+    letter-spacing: .01em;
+    line-height: 1.55;
+  }
+  .experience-points p { font-size: 14px; line-height: 1.86; letter-spacing: .022em; margin-top: 10px; }
+}
+
+/* Service page */
 .experience{height:1420px;padding-top:107px;background:#fff}
 .experience-list{margin-top:82px;display:flex;flex-direction:column;gap:41px}
 .experience-row{height: auto;

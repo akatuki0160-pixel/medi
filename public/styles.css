@@ -790,12 +790,13 @@ img.tate{
 .outline-pill--contact span{width:54px;height:54px}
 .site-footer{height:170px;color:#fff}
 .footer-main{height:140px;background:var(--navy)}
+.footer-inner.content-wide{width:min(1320px, calc(100% - 48px))}
 .footer-inner{height:100%;display:flex;align-items:center;justify-content:space-between;gap:32px}
-.footer-brand { flex:none; width:min(23%, 260px); }
+.footer-brand { flex:none; width:320px; }
 .footer-brand img { width:100%; height:auto; }
 .footer-inner nav {
   display:grid;
-  width:min(100%, 840px);
+  width:min(100%, 920px);
   grid-template-columns:repeat(5, max-content);
   justify-content:space-between;
   align-items:center;
@@ -845,7 +846,8 @@ section#service2 {padding-bottom:40px;}
 }
 
 .profile-table th {
-  width: 150px; /* PCでの項目幅 */
+  width: 180px;
+  white-space: nowrap;
   font-weight: bold;
 }
 
@@ -1334,7 +1336,7 @@ img.kaigoimgspnone{display: none;}
   font-size: 13px;
   letter-spacing: 0;
   line-height: 1.6;
-  word-break: keep-all;
+  white-space: nowrap;
 }
 @media (min-width:981px) and (max-width:1160px) {
   .header-actions .header-action { min-width: 0; padding-inline: 12px; font-size: 14px; gap: 5px; }
@@ -1342,7 +1344,13 @@ img.kaigoimgspnone{display: none;}
 @media (max-width:980px) {
   .header-top .brand { width: min(350px, calc(100vw - 84px)); margin-left: 12px; }
   .brand-tagline { font-size: clamp(10px, 3vw, 13px); }
-  .footer-permit { text-align: center; }
+  .footer-permit { text-align: center; font-size: min(13px, 4vw); }
+  .footer-inner.content-wide { width: calc(100% - 28px); }
+}
+@media (min-width:981px) and (max-width:1120px) {
+  .footer-brand { width: 284px; }
+  .footer-inner { gap: 20px; }
+  .footer-inner nav a { font-size: 14px; letter-spacing: 0; }
 }
 
 /* Keep the two headline phrases intact on narrow screens. */

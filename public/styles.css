@@ -1308,3 +1308,62 @@ img.kaigoimgspnone{display: none;}
     letter-spacing:0;
   }
 }
+
+/* Recruitment site identity */
+.header-top .brand {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  margin-left: 16px;
+  padding: 0;
+  min-width: 0;
+  width: clamp(295px, calc(100vw - 815px), 510px);
+}
+.brand-tagline {
+  color: var(--ink);
+  font-size: clamp(13px, 1.15vw, 16px);
+  line-height: 1.25;
+  letter-spacing: .055em;
+  font-weight: 700;
+}
+.header-top .brand-mark { width: 100%; height: auto; }
+.footer-permit {
+  margin: 12px 0 0;
+  color: #fff;
+  font-size: 13px;
+  letter-spacing: 0;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+@media (min-width:981px) and (max-width:1160px) {
+  .header-actions .header-action { min-width: 0; padding-inline: 12px; font-size: 14px; gap: 5px; }
+}
+@media (max-width:980px) {
+  .header-top .brand { width: min(350px, calc(100vw - 84px)); margin-left: 12px; }
+  .brand-tagline { font-size: clamp(10px, 3vw, 13px); }
+  .footer-permit { text-align: center; }
+}
+
+/* Keep the two headline phrases intact on narrow screens. */
+.hero--home h1 { font-size: clamp(28px, 4vw, 54px); text-wrap: balance; }
+.hero--home .hero-labels span { font-size: 23px; min-width: 248px; height: 44px; }
+.hero--home .hero-labels i { font-size: 24px; }
+.hero--home .hero-lead { font-size: 21px; text-wrap: pretty; }
+.partnership-grid > img { width: 100%; max-width: 564px; height: auto; }
+@media (min-width:981px) {
+  .partnership-grid { grid-template-columns: minmax(0, 51.28%) 1fr; gap: 32px; }
+}
+@media (max-width:980px) {
+  .hero--home h1 { font-size: clamp(23px, 7.5vw, 40px); }
+  .hero--home h1 span { display: block; }
+  .hero--home .hero-labels span { min-width: 0; font-size: clamp(13px, 3.9vw, 19px); height: 38px; }
+  .hero--home .hero-labels i { font-size: 18px; }
+  .hero--home .hero-lead { font-size: clamp(16px, 4.2vw, 19px); text-wrap: balance; }
+}
+
+/* Restore mild edge contrast after raster images are resampled. */
+.image-filters { position: absolute; width: 0; height: 0; overflow: hidden; }
+img:is([src*=".png"], [src*=".jpg"], [src*=".webp"]):not(.hero-slide img) { filter: url(#detail); }
+.hero-slide--corridor img { filter: brightness(.93) contrast(1.22); }
+.hero-slide--team img { filter: brightness(.95) contrast(1.18); }
